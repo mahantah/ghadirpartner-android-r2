@@ -256,7 +256,7 @@ internal fun SettlementForm(
     val walletSelected = value.b("wallet_enabled")
     val walletEditable = !busy && !amountsLocked && !agentReviewRequired && creditLoaded &&
         (!checkActive || walletSelected) && (walletAvailable > 0L || walletSelected)
-    val onlineEditable = !busy && (onlineSelected || (onlineAvailable && !agentReviewRequired))
+    val onlineEditable = invoiceType == "رسمی" && !busy && (onlineSelected || (onlineAvailable && !agentReviewRequired))
     fun openDeposit() {
         if (!depositSelected || !CashDepositRows.hasExplicitMethod(value)) {
             patch {

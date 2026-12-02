@@ -10,10 +10,11 @@ plugins {
 }
 
 def orderPolicy = new org.yaml.snakeyaml.Yaml().load(rootProject.file('config/order-flow.yaml').text)
-def policyKeys = ['version_name', 'version_code', 'maximum_quantity', 'serial_tier_threshold', 'credit_commitment', 'support_mobile', 'support_landline'] as Set
+def policyKeys = ['version_name', 'version_code', 'maximum_quantity', 'serial_tier_threshold', 'credit_commitment', 'support_mobile', 'support_landline', 'bale_group', 'rubika_group'] as Set
 if (!(orderPolicy instanceof Map) || orderPolicy.keySet() != policyKeys ||
     !(orderPolicy.version_name instanceof String) || !(orderPolicy.version_name ==~ /[0-9.]+-r[0-9.]+/) ||
     !(orderPolicy.version_code instanceof Integer) || orderPolicy.version_code <= 543061 ||
+    !['bale_group','rubika_group'].every { orderPolicy[it] instanceof String && orderPolicy[it].startsWith('https://') } ||
     !(orderPolicy.support_mobile instanceof String) || !(orderPolicy.support_mobile ==~ /09[0-9]{9}/) ||
     !(orderPolicy.support_landline instanceof String) || !(orderPolicy.support_landline ==~ /0[0-9]{10}/) ||
     !(orderPolicy.maximum_quantity instanceof Integer) || !(orderPolicy.maximum_quantity in 1..Integer.MAX_VALUE) ||
@@ -131,6 +132,8 @@ android {
         versionCode orderPolicy.version_code
         versionName orderPolicy.version_name
         buildConfigField 'String', 'SUPPORT_MOBILE', groovy.json.JsonOutput.toJson(orderPolicy.support_mobile)
+        buildConfigField 'String', 'BALE_GROUP', groovy.json.JsonOutput.toJson(orderPolicy.bale_group)
+        buildConfigField 'String', 'RUBIKA_GROUP', groovy.json.JsonOutput.toJson(orderPolicy.rubika_group)
         buildConfigField 'String', 'SUPPORT_LANDLINE', groovy.json.JsonOutput.toJson(orderPolicy.support_landline)
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         proofLimits.keySet().each { key ->

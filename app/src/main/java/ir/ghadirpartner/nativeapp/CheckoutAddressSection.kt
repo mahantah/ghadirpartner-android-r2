@@ -44,8 +44,9 @@ internal fun CheckoutAddressSection(
                     .put("address", address.trim())
                     .put("postal_code", postal)
                 val rows = (api.post("/api/addresses", body) as JSONArray).objects()
+                val previousIds = addresses.map { it.s("id") }.toSet()
                 onAddressesUpdated(rows)
-                rows.maxByOrNull { it.s("id") }?.let { onSelected(it.s("id")) }
+                rows.firstOrNull { it.s("id") !in previousIds && it.s("address") == address.trim() }?.let { onSelected(it.s("id")) }
                 showNew = false
                 title = ""
                 province = ""

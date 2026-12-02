@@ -2,6 +2,8 @@ package ir.ghadirpartner.nativeapp
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -53,11 +55,16 @@ internal fun AccountBankForm(api: ApiClient, onBusyChanged: (Boolean) -> Unit) {
     }
     val bank = AccountBank(iban, bankName.trim())
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DesignField("شماره شبا برای عودت وجه", iban, {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("IR", modifier = Modifier.padding(end = 8.dp))
+                DesignField("شماره شبا برای عودت وجه", iban.removePrefix("IR"), {
             iban = "IR" + asciiDigits(it).filter { digit -> digit in '0'..'9' }.take(24)
             message = ""
-        }, "IR…", enabled = loaded && !busy,
+        }, "۲۴ رقم", enabled = loaded && !busy,
             fieldError = if (attempted && !bank.validIban()) "شماره شبای معتبر وارد کنید." else "")
+            }
+        }
         BankSelectionField(bankName, enabled = loaded && !busy, allowLegacyIssuer = false) { bankName = it; message = "" }
         if (attempted && bank.name.isBlank()) Text("نام بانک را انتخاب کنید.", color = Danger)
         if (error.isNotBlank()) Text(error, color = Danger)

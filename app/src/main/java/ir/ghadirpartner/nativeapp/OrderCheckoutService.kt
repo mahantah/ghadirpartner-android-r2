@@ -97,6 +97,7 @@ internal class OrderCheckoutService(
         when {
             checkout.lines.isEmpty() -> "حداقل یک کالا به سفارش اضافه کنید"
             checkout.invoiceType !in listOf("رسمی", "غیررسمی") -> "نوع فاکتور را انتخاب کنید"
+            checkout.invoiceType == "غیررسمی" && CashDepositRows.requiresOnline(checkout.settlement) -> "درگاه آنلاین فقط برای فاکتور رسمی فعال است"
             checkout.paymentMethod !in listOf("cash", "check", "credit", "mixed") -> "روش تسویه را انتخاب کنید"
             checkout.revisionOrderId == 0 && checkout.lines.any { it.priceKey == "sales_agent" } &&
                 (CashDepositRows.requiresOnline(checkout.settlement) || checkout.settlement.l("wallet_amount") > 0L) ->

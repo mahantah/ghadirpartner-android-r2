@@ -43,10 +43,10 @@ internal fun rememberBiometricEnabled(context:Context,account:String):Boolean {
 }
 
 @Composable
-internal fun PortalGlassHeader(title: String, dashboard: Boolean, unread: Int, onOffers: () -> Unit, onBell: () -> Unit) {
+internal fun PortalGlassHeader(title: String, dashboard: Boolean, unread: Int, onMenu: () -> Unit, onOffers: () -> Unit, onBell: () -> Unit) {
     val context=LocalContext.current
     Row(Modifier.fillMaxWidth().background(PortalBrandBrush).statusBarsPadding().heightIn(min=76.dp).padding(horizontal=20.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        PortalHeaderLogo()
+        TextButton(onClick=onMenu) {Text("☰",color=Color.White,fontSize=24.sp)}
         Column(Modifier.weight(1f)) {
             Text(title,color=Color.White,fontSize=19.sp,lineHeight=33.sp,fontWeight=FontWeight.Bold,maxLines=2)
         }
