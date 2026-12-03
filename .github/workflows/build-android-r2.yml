@@ -36,6 +36,11 @@ jobs:
           key: ghadir-portal-r4-debug-signing-v1
       - name: Build and lint portal and automation apps
         run: gradle --no-daemon --console=plain ${{ matrix.api == 29 && '--refresh-dependencies' || '' }} :app:testPortalDebugUnitTest :app:assemblePortalDebug :app:assemblePortalDebugAndroidTest :app:lintPortalDebug :app:assembleAutomationDebug :app:lintAutomationDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GhadirPartner-UI-Update-Debug-APK-API${{ matrix.api }}
+          path: app/build/outputs/apk/portal/debug/*.apk
+          if-no-files-found: error
       - name: Enable emulator acceleration
         run: |
           sudo chmod a+rw /dev/kvm
@@ -46,11 +51,6 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: bash validation/run-emulator-tests.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GhadirPartner-UI-Update-Debug-APK-API${{ matrix.api }}
-          path: app/build/outputs/apk/portal/debug/*.apk
-          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: GhadirAutomation-UI-Update-Debug-APK-API${{ matrix.api }}
