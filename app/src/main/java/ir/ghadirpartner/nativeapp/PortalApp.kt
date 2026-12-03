@@ -213,7 +213,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     LaunchedEffect(menuOpen) { if(menuOpen) drawer.open() else drawer.close() }
     val keyboardVisible=WindowInsets.ime.getBottom(LocalDensity.current)>0
     val direction=LocalLayoutDirection.current
-    val titles = mapOf("documents" to "پیش‌فاکتورهای من", "proforma" to "پیش‌فاکتور", "success" to "سفارش ثبت شد", "serials" to "سریال‌های من", "addresses" to "آدرس‌های من", "home" to "پیشخوان", "catalog" to "قیمت و موجودی", "new" to "ثبت سفارش", "orders" to "سفارش‌های من", "profile" to "پروفایل", "order-detail" to "جزئیات سفارش", "inbox" to "مرکز پیام", "offers" to "طرح‌ها و آفرها")
+    val titles = mapOf("documents" to "فاکتورهای من", "proforma" to "پیش‌فاکتور", "success" to "سفارش ثبت شد", "serials" to "سریال‌های من", "addresses" to "آدرس‌های من", "home" to "پیشخوان", "catalog" to "قیمت و موجودی", "new" to "ثبت سفارش", "orders" to "سفارش‌های من", "profile" to "پروفایل", "order-detail" to "جزئیات سفارش", "inbox" to "مرکز پیام", "offers" to "طرح‌ها و آفرها")
     ModalNavigationDrawer(drawerState=drawer, gesturesEnabled=false, drawerContent={
         ModalDrawerSheet(Modifier.widthIn(max=320.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
@@ -292,7 +292,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                         screen = "success"
                     }
                     "serials" -> PortalOrders(api, deliveredOnly=true,onNavigate=::navigate) {serialDetailOrigin=screen;selectedOrder=it;screen="serial-detail"}
-                    "documents" -> PortalDocuments(api,currentMe,onOpen={selectedOrder=it;proformaOrigin="documents";screen="proforma"})
+                    "documents" -> IssuedInvoices(api)
                     "proforma" -> PortalDocuments(api,currentMe,selectedOrder,onOpen={})
                     "success" -> selectedOrder?.let {order->
                         Column(Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -830,6 +830,17 @@ private fun PortalNewOrder(
     val scope=rememberCoroutineScope()
     val listState=androidx.compose.foundation.lazy.rememberLazyListState()
     var loading by remember {mutableStateOf(true)}
+    var deferredDate by remember { mutableStateOf("") }
+    LaunchedEffect(api, revisionOrder) {
+        if(revisionOrder == null) {
+            try {
+                val window = api.request("GET","/api/order-pricing-window",null) as JSONObject
+                deferredDate = if(window.isNull("deferred_date")) "" else window.s("deferred_date")
+            } catch (cancelled:kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_:ApiException) { /* Older servers use the established checkout. */ }
+            catch (_:java.io.IOException) { /* The submission endpoint validates the current date. */ }
+        }
+    }
     var step by rememberSaveable {mutableIntStateOf(0)}
     var submitting by remember {mutableStateOf(false)}
     var evidenceBusy by remember {mutableStateOf(false)}
@@ -1027,11 +1038,11 @@ private fun PortalNewOrder(
         product.obj("prices").keys().asSequence().associateWith { product.obj("prices").l(it) },
     )
     fun checkout(): OrderCheckout {
-        val refreshed=refreshSettlementTotals(settlement,total)
+        val refreshed=if(deferredDate.isNotBlank() && paymentId.isBlank()) defaultSplitSettlement(total) else refreshSettlementTotals(settlement,total)
         val checkoutPromoCode = if (agentTermsLocked) promoCode else appliedOffer?.s("promo_code").orEmpty()
         return OrderCheckout(cart,selectedAddressId,invoiceType,settlementPrimaryMethod(refreshed),refreshed,notes,checkoutPromoCode,
             revisionOrderId = revisionOrder?.i("id") ?: 0, revisionVersion = revisionOrder?.obj("customer_correction")?.i("version") ?: 0,
-            agentTermsLocked = agentTermsLocked, shippingMethod=shippingMethod, suggestedShippingDate=suggestedShippingDate)
+            deferredDate=if(paymentId.isBlank()) deferredDate else "", agentTermsLocked = agentTermsLocked, shippingMethod=shippingMethod, suggestedShippingDate=suggestedShippingDate)
     }
     fun changeQuantity(line:CartLine, next:Int) {
         val product=products.firstOrNull {it.s("name")==line.product} ?: return
@@ -1178,6 +1189,7 @@ private fun PortalNewOrder(
     Column(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal=20.dp),state=listState,contentPadding=PaddingValues(top=12.dp,bottom=16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         if(error.isNotBlank())item {ErrorBanner(error){error=""};if(products.isEmpty())ApprovedButton("تلاش دوباره",{retry++})}
+        if(deferredDate.isNotBlank() && paymentId.isBlank()) item {DesignNotice("سفارش با قیمت روز بعد بررسی می‌شود. تسویه پس از اعلام قیمت و تأیید شما انجام می‌شود.")}
         if (revisionOrder != null) item { DesignNotice(revisionOrder.obj("customer_correction").s("reason")) }
         if(abandonedBanner!=null&&cart.isEmpty()&&restoreDraft==null)item {
             ApprovedSurface {Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -1347,12 +1359,13 @@ private fun PortalNewOrder(
             }, enabled = deliveryReady)}
             item {ApprovedButton("بازگشت به تسویه",{editOrder(step - 1)},secondary=true)}
         } else {
-            val online = CashDepositRows.requiresOnline(settlement)
+            val online = (deferredDate.isBlank() || paymentId.isNotBlank()) && CashDepositRows.requiresOnline(settlement)
             val showPaymentSuccess = online && paymentConfirmed
             val submitLabel = when {
                 submitting -> "در حال پردازش…"
                 online && !paymentConfirmed -> "پرداخت آنلاین"
                 revisionOrder != null -> "ارسال سفارش اصلاح‌شده"
+                deferredDate.isNotBlank() -> "ثبت برای اعلام قیمت روز بعد"
                 agentReviewRequired -> "ارسال برای بررسی تسویه"
                 else -> "تأیید و ثبت نهایی"
             }
@@ -1370,7 +1383,7 @@ private fun PortalNewOrder(
             }
             item {
                 CheckoutReceipt(
-                    cart, invoiceType, settlementSummaryLabel(refreshSettlementTotals(settlement, total)),
+                    cart, invoiceType, if(deferredDate.isNotBlank()) "پس از تأیید قیمت روز بعد" else settlementSummaryLabel(refreshSettlementTotals(settlement, total)),
                     settlementRemaining(settlement, total), discount, total, appliedOffer?.s("promo_code").orEmpty(),
                     listOf("گیرنده" to receiver, "نشانی" to addressText, "روش ارسال" to carrierLabel(shippingMethod),
                         "تاریخ پیشنهادی ارسال" to faDigits(suggestedShippingDate)),
@@ -1405,7 +1418,7 @@ private fun PortalNewOrder(
             .semantics {contentDescription="خلاصه ثابت سفارش"},
             color=ApprovedPalette.surface, shadowElevation=4.dp) {
             ApprovedCheckoutSummary(total, cart.isNotEmpty()) {
-                if(invoiceType.isBlank()) error="نوع فاکتور را انتخاب کنید" else {error="";step=1}
+                if(invoiceType.isBlank()) error="نوع فاکتور را انتخاب کنید" else {error="";step=if(deferredDate.isNotBlank() && paymentId.isBlank()) 2 else 1}
             }
         }
     }

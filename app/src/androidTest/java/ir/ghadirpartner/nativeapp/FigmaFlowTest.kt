@@ -57,8 +57,9 @@ class FigmaFlowTest {
                 if(AppAppearance.dark)AppAppearance.toggle(activity)
                 activity.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){PortalApp(ApiClient(activity,client),me,{})}}}
             }
-            compose.waitUntil(10000){compose.onAllNodesWithText("پروفایل").fetchSemanticsNodes().isNotEmpty()}
-            compose.onAllNodesWithText("پروفایل").onLast().performClick()
+            compose.waitUntil(10000){compose.onAllNodesWithText("☰").fetchSemanticsNodes().isNotEmpty()}
+            compose.onAllNodesWithText("☰").onLast().performClick()
+            compose.onNodeWithText("حساب کاربری").performClick()
             compose.onNodeWithText("سفارش‌های من").assertExists()
             compose.onNodeWithText("اطلاعات شخصی").assertExists()
             shot("profile-day.png")

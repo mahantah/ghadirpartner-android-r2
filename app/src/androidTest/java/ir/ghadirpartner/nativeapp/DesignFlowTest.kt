@@ -151,6 +151,8 @@ class DesignFlowTest {
         }
         val payload=when(path) {
             "/api/me"->me.toString()
+            "/api/order-pricing-window"->"""{"deferred_date":null}"""
+            "/api/native/account-access"->"""{"access_level":"manager"}"""
             "/api/orders"->"[$order]"
             "/api/order-shipping-receipts"->"""{"order_id":1024,"receipts":[{"id":"shipping-fixture","carrier":"کالارسان","tracking_code":"TEST-42","note":"رسید ارسال نمونه","created_at":"2026-11-17","files":[{"proof_token":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","proof_mime":"image/png","note":""}]}]}"""
             "/api/order-shipping-receipts/document"->{
@@ -277,7 +279,7 @@ class DesignFlowTest {
             waitText("سلام، علی رضایی");shot("design-home-day.png")
             compose.onNodeWithContentDescription("حالت شب").performClick();shot("design-home-night.png")
             compose.onNodeWithContentDescription("حالت روز").performClick()
-            compose.onAllNodesWithText("قیمت‌ها").onLast().performClick()
+            compose.onAllNodesWithText("لیست قیمت").onLast().performClick()
             waitText("افزودن به سفارش")
             compose.onNodeWithContentDescription("جستجوی مدل یا شرکت سازنده").assertDoesNotExist()
             compose.onNodeWithContentDescription("فیلتر لیست قیمت‌ها").performClick()
@@ -408,7 +410,7 @@ class DesignFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {scenario->
             scenario.onActivity {a->a.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){PortalApp(ApiClient(a,client()),me,{})}}}}
             waitText("سلام، علی رضایی")
-            compose.onAllNodesWithText("قیمت‌ها").onLast().performClick()
+            compose.onAllNodesWithText("لیست قیمت").onLast().performClick()
             waitText("افزودن به سفارش")
             showText("افزودن به سفارش");compose.onNodeWithText("افزودن به سفارش").performClick()
             waitText("افزودن به سبد خرید")
@@ -419,7 +421,8 @@ class DesignFlowTest {
             deferCashProof()
             showText("ادامه و ثبت تسویه");compose.onNodeWithText("ادامه و ثبت تسویه").performClick()
             chooseShipping()
-            compose.onAllNodesWithText("پروفایل").onLast().performClick()
+            compose.onNodeWithText("☰").performClick()
+            compose.onNodeWithText("حساب کاربری").performClick()
             waitText("تنظیمات")
             assertNotNull("Checkout draft must be stored before leaving the tab", AbandonedOrderService(AbandonedOrderRepository(InstrumentationRegistry.getInstrumentation().targetContext, me.s("username")), DailyDraftPolicy(CheckoutClock { System.currentTimeMillis() }, java.util.TimeZone.getTimeZone(BuildConfig.CHECKOUT_TIME_ZONE))).load())
             compose.onAllNodesWithText("سفارش‌ها").onLast().performClick()
@@ -480,7 +483,7 @@ class DesignFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {scenario->
             scenario.onActivity {a->a.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){PortalApp(ApiClient(a,client()),me,{})}}}}
             waitText("سلام، علی رضایی")
-            compose.onAllNodesWithText("قیمت‌ها").onLast().performClick()
+            compose.onAllNodesWithText("لیست قیمت").onLast().performClick()
             waitText("افزودن به سفارش")
             showText("افزودن به سفارش");compose.onNodeWithText("افزودن به سفارش").performClick()
             waitText("تعداد")
@@ -508,13 +511,14 @@ class DesignFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {scenario->
             scenario.onActivity {a->a.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){PortalApp(ApiClient(a,client()),me,{})}}}}
             waitText("سلام، علی رضایی")
-            compose.onAllNodesWithText("پروفایل").onLast().performClick()
-            showText("اطلاعات شخصی")
-            compose.onNodeWithText("اطلاعات شخصی").performClick()
+            compose.onNodeWithText("☰").performClick()
+            compose.onNodeWithText("حساب کاربری").performClick()
+            showText("مدیریت حساب کاربری")
+            compose.onNodeWithText("مدیریت حساب کاربری").performClick()
             showField("نام و نام خانوادگی")
             showText("ذخیره تغییرات")
             compose.onNodeWithContentDescription("بازگشت").performClick()
-            showText("اطلاعات بانکی (شبا)")
+            showText("مدیریت اطلاعات حساب بانکی (شبا)")
             showText("پروفایل من");compose.onNodeWithText("پروفایل من").performClick()
             waitText("ویرایش اطلاعات مشتری");shot("design-profile-services.png")
             compose.onAllNodesWithText("ویرایش اطلاعات مشتری").assertCountEquals(1)
@@ -523,6 +527,7 @@ class DesignFlowTest {
             compose.onAllNodesWithText("قفل بیومتریک",substring=true).assertCountEquals(0)
             compose.onNodeWithContentDescription("بازگشت").performClick()
             showText("تنظیمات");compose.onNodeWithText("تنظیمات").performClick()
+            waitText("امنیت و حریم خصوصی");compose.onNodeWithText("امنیت و حریم خصوصی").performClick()
             waitText("تغییر رمز ورود");shot("design-profile-settings.png")
             compose.onAllNodesWithText("قفل بیومتریک",substring=true).assertCountEquals(1)
             compose.onNodeWithText("فاکتورهای من").assertDoesNotExist()
@@ -597,7 +602,7 @@ class DesignFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {scenario->
             scenario.onActivity {a->a.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){PortalApp(ApiClient(a,client()),me,{})}}}}
             waitText("سلام، علی رضایی")
-            compose.onAllNodesWithText("قیمت‌ها").onLast().performClick()
+            compose.onAllNodesWithText("لیست قیمت").onLast().performClick()
             waitText("افزودن به سفارش")
             showText("افزودن به سفارش");compose.onNodeWithText("افزودن به سفارش").performClick()
             waitText("افزودن به سبد خرید")
@@ -633,7 +638,8 @@ class DesignFlowTest {
             val root=compose.onRoot().fetchSemanticsNode().boundsInRoot
             val bar=compose.onNodeWithContentDescription("ناوبری شناور").fetchSemanticsNode().boundsInRoot
             assertTrue(bar.left>root.left);assertTrue(bar.right<root.right);assertTrue(bar.bottom<root.bottom)
-            compose.onAllNodesWithText("پروفایل").onLast().performClick()
+            compose.onNodeWithText("☰").performClick()
+            compose.onNodeWithText("حساب کاربری").performClick()
             showText("پروفایل من");showText("پروفایل من");compose.onNodeWithText("پروفایل من").performClick()
             showText("گزارش خرید")
             val button=compose.onNodeWithText("گزارش خرید").fetchSemanticsNode().boundsInRoot
@@ -665,7 +671,8 @@ class DesignFlowTest {
                 a.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){PortalApp(ApiClient(a,client()),me,{})}}}
             }
             waitText("سلام، علی رضایی")
-            compose.onAllNodesWithText("پروفایل").onLast().performClick()
+            compose.onNodeWithText("☰").performClick()
+            compose.onNodeWithText("حساب کاربری").performClick()
             showText("پروفایل من")
             val privacyTitle = InstrumentationRegistry.getInstrumentation().targetContext
                 .getString(R.string.portal_privacy_title)

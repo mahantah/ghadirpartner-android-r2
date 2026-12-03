@@ -21,6 +21,46 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
 
+/** Show only the files supplied by accounting for this account's orders. */
+@Composable
+internal fun IssuedInvoices(api: ApiClient) {
+    val scope = rememberCoroutineScope()
+    var invoices by remember { mutableStateOf(emptyList<JSONObject>()) }
+    var retry by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var saved by remember { mutableStateOf("") }
+    LaunchedEffect(api,retry) {
+        busy=true
+        error=""
+        try { invoices=(api.request("GET","/api/issued-invoices",null) as JSONArray).objects() }
+        catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+        catch(failure:Exception){error=failure.message ?: "دریافت فاکتورها ناموفق بود"}
+        finally {busy=false}
+    }
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        if(busy) item {LoadingPane()}
+        if(error.isNotBlank()) item {
+            Text(error,color=Danger)
+            GhadirButton("تلاش دوباره",{retry++},enabled=!busy)
+        }
+        if(!busy && error.isBlank() && invoices.isEmpty()) item {Text("هنوز فایل فاکتوری برای سفارش‌های شما صادر نشده است.")}
+        if(saved.isNotBlank()) item {Text("فایل ذخیره شد: "+saved)}
+        items(invoices,key={it.i("order_id")}) {row ->
+            val id=row.i("order_id")
+            GhadirButton("دریافت فاکتور "+faDigits(row.s("number")),{
+                busy=true
+                scope.launch {
+                    try { saved=api.downloadFile("/api/issued-invoices/document?order_id=$id","invoice-$id.pdf","application/pdf") }
+                    catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+                    catch(failure:Exception){error=failure.message ?: "دریافت فایل ناموفق بود"}
+                    finally {busy=false}
+                }
+            },enabled=!busy)
+        }
+    }
+}
+
 @Composable
 fun PortalDocuments(api:ApiClient,me:JSONObject,selected:JSONObject?=null,onOpen:(JSONObject)->Unit) {
     val scope=rememberCoroutineScope()

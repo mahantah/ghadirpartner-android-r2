@@ -19,6 +19,7 @@ internal data class OrderCheckout(
     val agentTermsLocked: Boolean = false,
     val suggestedShippingDate: String = "",
     val shippingMethod: String = "",
+    val deferredDate: String = "",
 )
 
 /** Translates checkout data to the existing authenticated orders API. */
@@ -78,6 +79,7 @@ internal class OrderRepository(
                 .put("settlement_details", settlement)
                 .put("notes", checkout.notes)
                 .put("promo_code", checkout.promoCode)
+        if (checkout.deferredDate.isNotBlank()) body.put("deferred_date", checkout.deferredDate)
         if (checkout.revisionOrderId > 0) {
             body.put("revision_order_id", checkout.revisionOrderId).put("revision_version", checkout.revisionVersion)
         }
@@ -98,6 +100,7 @@ internal class OrderCheckoutService(
             checkout.lines.isEmpty() -> "حداقل یک کالا به سفارش اضافه کنید"
             checkout.invoiceType !in listOf("رسمی", "غیررسمی") -> "نوع فاکتور را انتخاب کنید"
             checkout.invoiceType == "غیررسمی" && CashDepositRows.requiresOnline(checkout.settlement) -> "درگاه آنلاین فقط برای فاکتور رسمی فعال است"
+            checkout.deferredDate.isNotBlank() && checkout.revisionOrderId == 0 && checkout.paymentMethod == "cash" && !CashDepositRows.requiresOnline(checkout.settlement) && checkout.settlement.l("wallet_amount")==0L -> ""
             checkout.paymentMethod !in listOf("cash", "check", "credit", "mixed") -> "روش تسویه را انتخاب کنید"
             checkout.revisionOrderId == 0 && checkout.lines.any { it.priceKey == "sales_agent" } &&
                 (CashDepositRows.requiresOnline(checkout.settlement) || checkout.settlement.l("wallet_amount") > 0L) ->
