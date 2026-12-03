@@ -1,9 +1,9 @@
 name: Build Ghadir Partner Android UI Update
 on:
   push:
-    branches: [feature/unified-order-review, feature/portal-r520-checkout-polish, main, codex/compact-r5, codex/integrate-r54, codex/figma-100-573, codex/r56-login-security, fix/portal-order-row-stability, cursor/r5.18-edits-5ae8]
+    branches: [feature/partner-navigation-checkout, feature/unified-order-review, feature/portal-r520-checkout-polish, main, codex/compact-r5, codex/integrate-r54, codex/figma-100-573, codex/r56-login-security, fix/portal-order-row-stability, cursor/r5.18-edits-5ae8]
   pull_request:
-    branches: [fix/payment-handoff-resume, design/mobile-polish-review, fix/portal-checkout-navigation-latency, feature/portal-r520-checkout-polish, fix/portal-order-row-stability, main, codex/r57-order-usability, feature/portal-r58-order-upgrade, feature/portal-r515-visual-polish, feature/portal-offer-popup, feature/portal-offer-products]
+    branches: [release/bazaar-5.55, fix/payment-handoff-resume, design/mobile-polish-review, fix/portal-checkout-navigation-latency, feature/portal-r520-checkout-polish, fix/portal-order-row-stability, main, codex/r57-order-usability, feature/portal-r58-order-upgrade, feature/portal-r515-visual-polish, feature/portal-offer-popup, feature/portal-offer-products]
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,11 @@ jobs:
           key: ghadir-portal-r4-debug-signing-v1
       - name: Build and lint portal and automation apps
         run: gradle --no-daemon --console=plain ${{ matrix.api == 29 && '--refresh-dependencies' || '' }} :app:testPortalDebugUnitTest :app:assemblePortalDebug :app:assemblePortalDebugAndroidTest :app:lintPortalDebug :app:assembleAutomationDebug :app:lintAutomationDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GhadirPartner-UI-Update-Debug-APK-API${{ matrix.api }}
+          path: app/build/outputs/apk/portal/debug/*.apk
+          if-no-files-found: error
       - name: Enable emulator acceleration
         run: |
           sudo chmod a+rw /dev/kvm
@@ -46,11 +51,6 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: bash validation/run-emulator-tests.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GhadirPartner-UI-Update-Debug-APK-API${{ matrix.api }}
-          path: app/build/outputs/apk/portal/debug/*.apk
-          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: GhadirAutomation-UI-Update-Debug-APK-API${{ matrix.api }}

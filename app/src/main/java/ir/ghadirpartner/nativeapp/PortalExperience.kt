@@ -102,14 +102,11 @@ internal fun SupportMessengerActions() {
                     .onFailure { android.widget.Toast.makeText(context, "برنامهٔ تماس در دسترس نیست.", android.widget.Toast.LENGTH_SHORT).show() }
             }) { Text("تماس تلفنی " + faDigits(BuildConfig.SUPPORT_LANDLINE)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Triple("بله", "ir.nasim", R.drawable.support_bale),
-                    Triple("روبیکا", "ir.resaneh1.iptv", R.drawable.support_rubika)).forEach { (label, packageName, logo) ->
+                listOf(Triple("بله", BuildConfig.BALE_GROUP, R.drawable.support_bale),
+                    Triple("روبیکا", BuildConfig.RUBIKA_GROUP, R.drawable.support_rubika)).forEach { (label, groupUrl, logo) ->
                     OutlinedButton(onClick = {
-                        copyToClipboard(context, "شماره پشتیبانی", BuildConfig.SUPPORT_MOBILE)
-                        val launch = context.packageManager.getLaunchIntentForPackage(packageName)
-                        val opened = launch != null && runCatching { context.startActivity(launch) }.isSuccess
-                        val message = if (opened) "شماره پشتیبانی کپی شد" else "$label در دسترس نیست. شماره پشتیبانی کپی شد."
-                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, groupUrl.toUri())) }
+                            .onFailure { android.widget.Toast.makeText(context,"باز کردن لینک ممکن نشد",android.widget.Toast.LENGTH_SHORT).show() }
                     }, modifier = Modifier.weight(1f)) {
                         Image(painterResource(logo), null, modifier = Modifier.size(24.dp))
                         Spacer(Modifier.width(5.dp))
