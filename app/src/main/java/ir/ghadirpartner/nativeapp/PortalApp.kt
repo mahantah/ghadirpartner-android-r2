@@ -167,6 +167,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     var profileBackRequest by rememberSaveable {mutableIntStateOf(0)}
     var cancelView by remember {mutableStateOf(false)}
     var orderBackRequest by remember {mutableIntStateOf(0)}
+    var documentOrigin by rememberSaveable { mutableStateOf("orders") }
     fun goBack() {
         if(checkoutBusy||profileBusy)return
         when (screen) {
@@ -184,16 +185,28 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
             "serials" -> screen=serialsOrigin
             "orders" -> screen=if(ordersFromProfile) "profile" else "home"
             "proforma" -> screen=proformaOrigin
-            "documents", "addresses", "summary" -> screen="profile"
+            "documents" -> screen=documentOrigin
+            "addresses", "summary" -> screen="profile"
             "offers" -> if(selectedOffer!=null) selectedOffer=null else screen=offersOrigin
             "success" -> screen="orders"
             else -> screen="home"
+        }
+    }
+    var lastHomeBack by remember(screen) { mutableLongStateOf(-3000L) }
+    BackHandler(enabled = screen == "home") {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastHomeBack < 2000L) context.fragmentActivity()?.finish()
+        else {
+            lastHomeBack = now
+            Toast.makeText(context, "برای خروج دوباره بازگشت را بزنید", Toast.LENGTH_SHORT).show()
         }
     }
     BackHandler(enabled = screen != "home") { goBack() }
     fun navigate(destination: String) {
         if (destination == "new" && !canOrder) return
         if (destination == "catalog" && screen != destination) catalogOrigin = screen
+        if(destination=="documents") documentOrigin=screen
+        if(destination=="serials") serialsOrigin=screen
         screen = destination
     }
     fun selectTab(destination:String) {
@@ -218,23 +231,26 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
         ModalDrawerSheet(Modifier.widthIn(max=320.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
                 TextButton(onClick={AppAppearance.toggle(context)}) { Text(if(AppAppearance.dark)"☀ حالت روز" else "☾ حالت شب") }
-                IconButton(onClick={menuOpen=false;inboxOrigin=screen;selectTab("inbox")}) {Icon(Icons.Default.Notifications,"اعلان‌ها")}
+                NotificationBell(inbox.unread, {menuOpen=false;inboxOrigin=screen;selectTab("inbox");appScope.launch {inbox.refresh()}})
                 IconButton(onClick={menuOpen=false}) {Icon(Icons.Default.Close,"بستن منو")}
             }
-            Text(customerName,Modifier.padding(horizontal=16.dp),fontWeight=FontWeight.Bold)
+            GlassSurface(Modifier.fillMaxWidth().padding(10.dp)) { Column(Modifier.padding(16.dp)) {
+                ProfilePhoto(profilePhotoUri, 52.dp, avatar=true)
+                Text(customerName,fontWeight=FontWeight.Bold)
 
-            Text(if(access.isBlank()||access=="manager") "مدیر نمایندگی" else DelegateAccess.label(access),Modifier.padding(16.dp))
+            Text(if(access.isBlank()||access=="manager") "مدیر نمایندگی" else DelegateAccess.label(access),color=Muted)
+            } }
             listOf("profile" to "حساب کاربری","settings" to "تنظیمات","contact" to "تماس با ما").forEach { (entry,label) ->
-                TextButton(onClick={menuOpen=false;profileEntry=entry;selectTab("profile")}) { Text(label) }
+                ProfileShortcut(label, when(entry) {"settings" -> Icons.Default.Settings; "contact" -> Icons.Default.HeadsetMic; else -> Icons.Default.PersonOutline}, Orange, Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp)) { menuOpen=false;profileEntry=entry;selectTab("profile") }
             }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick={menuOpen=false;java.io.File(context.cacheDir,"checkout-state").deleteRecursively();onLogout()}) { Text("خروج از حساب") }
+            ProfileShortcut("خروج از حساب", Icons.AutoMirrored.Filled.Logout, Danger, Modifier.fillMaxWidth().padding(10.dp)) {menuOpen=false;java.io.File(context.cacheDir,"checkout-state").deleteRecursively();onLogout()}
             Text("نسخه "+BuildConfig.VERSION_NAME,Modifier.padding(16.dp))
         }
     }) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
         if (AppAppearance.dark) listOf(Color(0xFF121D33), Color(0xFF172B43))
-        else listOf(Color(0xFFF4F6FF), Color(0xFFEDF3FC))
+        else listOf(AppBackground, ApprovedPalette.background)
     ))) { Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -242,9 +258,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
             val title=if(baseScreen=="serial-detail")"سریال دستگاه‌ها" else if(baseScreen=="profile")profileTitle else if(baseScreen=="revision"&&checkoutTitle=="ثبت سفارش")"اصلاح سفارش" else if(baseScreen in setOf("new","revision"))checkoutTitle else if(baseScreen=="offers"&&selectedOffer!=null)"جزئیات آفر" else titles[baseScreen]?:"قدیر پارتنر"
             if(backScreen) PortalBackHeader(if(title=="نحوه تسویه") "تسویه حساب" else title) {
                 goBack()
-            } else PortalGlassHeader(title,baseScreen=="home",inbox.unread,onMenu={if(!checkoutBusy&&!profileBusy)menuOpen=true},onOffers={if(!checkoutBusy&&!profileBusy){if(baseScreen=="new")parkActiveCheckout();offersOrigin=baseScreen;selectedOffer=null;screen="offers"}}) {
-                if(!checkoutBusy&&!profileBusy){if(baseScreen=="new")parkActiveCheckout();inboxOrigin=baseScreen;screen="inbox";appScope.launch {inbox.refresh()}}
-            }
+            } else PortalGlassHeader(title,onMenu={if(!checkoutBusy&&!profileBusy)menuOpen=true},onOffers={if(!checkoutBusy&&!profileBusy){if(baseScreen=="new")parkActiveCheckout();offersOrigin=baseScreen;selectedOffer=null;screen="offers"}})
         },
         bottomBar = {
             if(!keyboardVisible)FigmaBottomBar(visiblePortalNav,navScreen,::selectTab,modifier=Modifier.background(if (AppAppearance.dark) Color(0xFF172B43) else Color(0xFFEDF3FC)).navigationBarsPadding())
@@ -260,7 +274,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                 when (target) {
                     "home" -> PortalHome(
                         api,
-                        navigate = { selectedOffer=null; navigate(it) },
+                        navigate = { selectedOffer=null; if(it=="wallet"){profileEntry="wallet";screen="profile"} else { if(it=="serials")serialsOrigin="home";if(it=="offers")offersOrigin="home";navigate(it) } },
                         customerName = customerName, accountKey=me.s("username"),
                         openOrder = { orderOrigin=screen; selectedOrder = it; screen = "order-detail" },
                         openOffer = {offersOrigin=screen;selectedOffer=it;screen="offers"}
@@ -369,7 +383,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     if (screen == "order-detail") {
         selectedOrder?.let { order ->
             PortalPageDialog(if (cancelView) "لغو سفارش" else "جزئیات سفارش", ::goBack) {
-                PortalOrderDetails(api, order, onBack = { screen = orderOrigin },
+                PortalOrderDetails(api, order, onBack = { screen = orderOrigin }, onAmendmentResolved={ ordersFromProfile=false;screen="orders" },
                     onProforma = { proformaOrigin = "order-detail"; screen = "proforma" }, me = currentMe,
                     onSerials = { serialDetailOrigin = "order-detail"; screen = "serial-detail" },
                     onRevise = { selectedOrder = it; checkoutTitle = "ثبت سفارش"; screen = "revision" },
@@ -464,7 +478,7 @@ private fun PortalHome(api: ApiClient, customerName: String, navigate: (String) 
         }
     }
     LaunchedEffect(Unit) { refresh() }
-    if (showReport && loading) { LoadingPane(); return }
+    if (loading && !ordersLoaded) { PartnerLoginLoader(); return }
     if(showReport && error.isNotBlank()&&!loadedAccount) {
         Column(Modifier.fillMaxSize().padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
             DesignState("اطلاعات حساب دریافت نشد","ارتباط با سرویس برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.",R.drawable.design_offline)
@@ -497,7 +511,17 @@ private fun PortalHome(api: ApiClient, customerName: String, navigate: (String) 
         }
         return
     }
-    val featured=offers.firstOrNull {it.s("title").contains("میکس")} ?: offers.firstOrNull()
+    var bannerIndex by remember(offers) { mutableIntStateOf(0) }
+    LaunchedEffect(offers) {
+        while (offers.size > 1) { delay(5000); bannerIndex = (bannerIndex + 1) % offers.size }
+    }
+    val featured = offers.getOrNull(bannerIndex)
+    var balance by remember(api) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(api) {
+        try { balance = (api.get("/api/native/credit") as JSONObject).optJSONObject("wallet")?.optLong("balance") }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { balance = null }
+    }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=20.dp),contentPadding=PaddingValues(top=12.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         if(error.isNotBlank())item {
             if (!ordersLoaded) DesignState("اطلاعات حساب دریافت نشد","ارتباط با سرویس برقرار نشد. اتصال را بررسی کنید و دوباره تلاش کنید.",R.drawable.design_offline)
@@ -508,16 +532,18 @@ private fun PortalHome(api: ApiClient, customerName: String, navigate: (String) 
             Text("سلام، $customerName",color=Ink,fontSize=22.sp,lineHeight=36.sp,fontWeight=FontWeight.Bold)
             Text("خلاصه حساب شما",color=Muted,fontSize=14.sp,lineHeight=23.sp)
         }}
-        if (error.isBlank() || ordersLoaded) item {GlassSurface {Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            DetailLine("سفارش در جریان",if(ordersLoaded) faNumber(orders.count {it.s("status") !in setOf("تحویل شد","لغو شد")})+" سفارش" else "—")
-            HorizontalDivider(color=Border)
-            DetailLine("خرید این ماه",if(loadedAccount) formatMoney(stats.obj("month").l("amount"))+" تومان" else "—")
-        }}}
-        item {GhadirButton("ثبت سفارش جدید",{navigate("new")})}
+        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            ProfileShortcut("کیف پول",Icons.Default.AccountBalanceWallet,Orange,Modifier.weight(1f),balance?.let { formatMoney(it)+" تومان" } ?: "مشاهده کیف پول") {navigate("wallet")}
+            ProfileShortcut("طرح‌های من",Icons.Default.LocalOffer,ApprovedPalette.complement,Modifier.weight(1f)) {navigate("offers")}
+        } }
         item {DesignOfferHero(featured?.s("title")?:"طرح‌ها و آفرهای قدیر پارتنر",
             featured?.s("description")?.ifBlank {"شرایط و مدل‌های مشمول را ببینید."}
                 ?:"پیشنهادهای مجاز حساب شما در بخش آفرها نمایش داده می‌شوند.",
             "مشاهده آفر") {if(featured!=null)openOffer(featured.i("id")) else navigate("offers")}}
+        item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            ProfileShortcut("سریال‌های من",Icons.Default.QrCode2,Orange,Modifier.weight(1f)) {navigate("serials")}
+            ProfileShortcut("فاکتورهای من",Icons.AutoMirrored.Filled.ReceiptLong,Orange,Modifier.weight(1f)) {navigate("documents")}
+        } }
         if (ordersLoaded) {
             if (orders.isEmpty()) item {
                 DesignState("هنوز سفارشی ندارید","پس از ثبت اولین سفارش، وضعیت و جزئیات آن را اینجا می‌بینید.",R.drawable.design_empty_orders)
@@ -590,11 +616,11 @@ private fun PortalOrders(
     val term=asciiDigits(query).trim()
     val filtered=orders.filter {o->
         val delivered=o.s("status")=="تحویل شد"
-        (!deliveredOnly || (delivered && orderHasSerials(o))) && when(group){"delivered"->delivered;"active"->!delivered&&!o.s("status").contains("لغو");"pending"->o.s("status").contains("انتظار");"preparing"->o.s("status").contains("آماده");"shipped"->o.s("status")=="ارسال شد";else->true}&&
+        (!deliveredOnly || (delivered && orderHasSerials(o))) && when(group){"delivered"->delivered;"abandoned"->false;"pending"->o.s("status").contains("انتظار");"preparing"->o.s("status").contains("آماده");"shipped"->o.s("status")=="ارسال شد";else->true}&&
             (term.isBlank()||listOf(o.s("number"),o.s("status"),o.s("payment_status"),orderItemsDescription(o)).any {asciiDigits(it).contains(term,true)})
     }
     LazyColumn(Modifier.fillMaxSize().background(Color.Transparent).padding(horizontal=20.dp),contentPadding=PaddingValues(top=12.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
-        if(!deliveredOnly&&abandonedOrder!=null)item {
+        if(!deliveredOnly&&abandonedOrder!=null&&group in setOf("all","abandoned"))item {
             ApprovedSurface {Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 Text("سفارشات رها شده",color=ApprovedPalette.ink,fontWeight=FontWeight.Bold,fontSize=14.sp)
                 Text("یک سفارش تکمیل‌نشده ذخیره شده است؛ معتبر تا ساعت ۲۴ امروز به وقت تهران.",color=ApprovedPalette.muted,fontSize=13.sp)
@@ -616,11 +642,12 @@ private fun PortalOrders(
         }
         item {ApprovedSearchBox(query,{query=it},"جست‌وجوی شماره سفارش یا کالا")}
         if(!deliveredOnly)item {
-            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                listOf("all" to "همه","pending" to "در انتظار تأیید","preparing" to "در حال آماده‌سازی","shipped" to "ارسال‌شده","active" to "در جریان","delivered" to "تحویل‌شده").forEach { (key,label) ->
-                    FilterChip(selected=group==key,onClick={group=key},label={Text(label)},
-                        colors=FilterChipDefaults.filterChipColors(containerColor=ApprovedPalette.surface,
-                            selectedContainerColor=ApprovedPalette.accent,labelColor=ApprovedPalette.ink,selectedLabelColor=Color.White))
+            val filters = mapOf("all" to "همه","pending" to "در انتظار تأیید","preparing" to "در حال آماده‌سازی","shipped" to "ارسال‌شده","abandoned" to "رهاشده","delivered" to "تحویل‌شده")
+            var expanded by remember { mutableStateOf(false) }
+            Box {
+                OutlinedButton(onClick={expanded=true}) { Icon(Icons.Default.FilterList,null); Text("فیلتر سفارش‌ها · "+filters[group].orEmpty()) }
+                DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+                    filters.forEach { (key,label) -> DropdownMenuItem(text={Text(label)},onClick={group=key;expanded=false}) }
                 }
             }
         }
@@ -634,6 +661,7 @@ private fun PortalOrders(
                 if(term.isEmpty()) DesignNotice("هنوز سریالی برای سفارش‌های تحویل‌شده ثبت نشده است.")
                 else DesignNotice("سفارش دارای سریال مطابق جست‌وجو پیدا نشد.")
             }
+            group=="abandoned" && abandonedOrder!=null -> Unit
             filtered.isEmpty()->item {
                 DesignState(if(orders.isEmpty())"هنوز سفارشی ندارید" else "سفارشی پیدا نشد",
                     if(orders.isEmpty())"پس از ثبت اولین سفارش، وضعیت و جزئیات آن را اینجا می‌بینید." else "فیلتر یا عبارت جستجو را تغییر دهید.",
@@ -650,7 +678,7 @@ private fun PortalOrders(
     }
 }
 @Composable
-private fun PortalOrderDetails(api:ApiClient,initialOrder:JSONObject,onBack:()->Unit,onProforma:()->Unit,me:JSONObject=JSONObject(),onSerials:()->Unit={},onSectionChanged:(Boolean)->Unit={},backRequest:Int=0,onOrderUpdated:(JSONObject)->Unit={},onRevise:(JSONObject)->Unit={}) {
+private fun PortalOrderDetails(api:ApiClient,initialOrder:JSONObject,onBack:()->Unit,onProforma:()->Unit,onAmendmentResolved:()->Unit,me:JSONObject=JSONObject(),onSerials:()->Unit={},onSectionChanged:(Boolean)->Unit={},backRequest:Int=0,onOrderUpdated:(JSONObject)->Unit={},onRevise:(JSONObject)->Unit={}) {
     var order by remember(initialOrder.i("id")) {mutableStateOf(initialOrder)}
     var refreshing by remember {mutableStateOf(false)}
     val orderService = remember(api) {OrderCheckoutService(OrderRepository(api))}
@@ -705,7 +733,7 @@ private fun PortalOrderDetails(api:ApiClient,initialOrder:JSONObject,onBack:()->
             item {GhadirButton("انصراف و نگهداری سفارش",{cancelView=false},secondary=true,enabled=!cancelling)}
         } else {
             item { ApprovedOrderSummary(order, me, total) }
-            item(key = "amendment") { OrderAmendmentPanel(api, order.i("id"), order.s("updated_at")) }
+            item(key = "amendment") { OrderAmendmentPanel(api, order, onAmendmentResolved) }
             items(order.arr("purchase_items").objects().ifEmpty {order.arr("items").objects()}) { line ->
                 ApprovedOrderProduct(line)
             }
@@ -1533,6 +1561,7 @@ private fun PortalCatalog(api: ApiClient, onBack: () -> Unit, onOrder: (String, 
                 ApprovedButton("تلاش دوباره",{retry++})
                 Spacer(Modifier.height(16.dp));ApprovedButton("بازگشت",onBack,secondary=true)
             }
+            group=="abandoned" && abandonedOrder!=null -> Unit
             filtered.isEmpty()->item {
                 DesignState("نتیجه‌ای پیدا نشد","نام مدل را بررسی کنید یا فیلترها را بردارید.",R.drawable.design_search_empty)
                 ApprovedButton("پاک کردن جستجو و فیلترها",{query="";manufacturerFilter="همه سازنده‌ها";modelFilter="همه مدل‌ها";showFilters=false},secondary=true)
@@ -1603,25 +1632,6 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
         if (destination == "photo") photoOrigin = view else detailOrigin = view
         view = destination
     }
-    var orderCount by remember(api) {mutableStateOf<Int?>(null)}
-    var walletBalance by remember(api) {mutableStateOf<Long?>(null)}
-    LaunchedEffect(api, view) {
-        if (view != "profile") return@LaunchedEffect
-        try {
-            orderCount = (api.get("/api/orders") as JSONArray).objects().count {
-                it.s("status") !in setOf("لغو شد", "تحویل شد") && it.s("approval_status") != "رد شده"
-            }
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { orderCount = null }
-    }
-    LaunchedEffect(api, view) {
-        if (view != "profile") return@LaunchedEffect
-        try {
-            val wallet = (api.get("/api/native/credit") as JSONObject).optJSONObject("wallet")
-            walletBalance = wallet?.optLong("balance", -1L)?.takeIf { it >= 0L }
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { walletBalance = null }
-    }
     val accountAccess = me.s("portal_access_level")
     val roleLabel = if (accountAccess.isBlank() || accountAccess == "manager") "مدیر نمایندگی" else DelegateAccess.label(accountAccess)
     var name by rememberSaveable(me.toString()){mutableStateOf(initial.s("name"))}
@@ -1639,7 +1649,7 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
     val prefs=remember(context){context.getSharedPreferences("ghadir_profile",android.content.Context.MODE_PRIVATE)}
     var photoUri by remember(me.s("username")){mutableStateOf(prefs.getString(photoKey,"")?:"")}
     fun savePhoto(uri:String){photoUri=uri;prefs.edit().putString(photoKey,uri).apply();onPhotoUpdated(uri);view=photoOrigin}
-    fun parentView()=when(view){"edit","bank"->detailOrigin;"photo","deleted"->photoOrigin;"password"->"security";"security","users"->"settings";else->"profile"}
+    fun parentView()=when(view){"edit","bank"->detailOrigin;"photo","deleted"->photoOrigin;"password"->"security";"security"->"settings";"users"->detailOrigin;else->"profile"}
     LaunchedEffect(view){onSectionChanged(when(view){
         "security"->"امنیت و حریم خصوصی";"settings"->"تنظیمات";"password"->"تغییر رمز ورود";"users"->"دسترسی کاربران";"wallet"->"کیف پول و اعتبار";"contact"->"تماس با ما"
         "edit"->"اطلاعات شخصی";"bank"->"اطلاعات بانکی (شبا)";"photo"->"تصویر پروفایل";"deleted"->"تصویر پروفایل";else->"پروفایل"})}
@@ -1661,7 +1671,7 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
             when(view) {
                 "settings"->{
                     item {GhadirButton("امنیت و حریم خصوصی",{view="security"},secondary=true)}
-                    if (accountAccess.isBlank() || accountAccess == "manager") item {GhadirButton("دسترسی کاربران",{view="users"},secondary=true)}
+                    if (accountAccess.isBlank() || accountAccess == "manager") item {GhadirButton("دسترسی کاربران",{openProfileDetail("users")},secondary=true)}
                 }
                 "security"->{
                     item {GhadirButton("تغییر رمز ورود",{view="password"},secondary=true)}
@@ -1736,25 +1746,10 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
                         ProfileIdentityCard(name.ifBlank { me.s("username") }, roleLabel, initial.s("code"),
                             onPhotoClick = { openProfileDetail("photo") }) { ProfilePhoto(photoUri, 64.dp, avatar = true) }
                     }
-                    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProfileShortcut("سفارش‌های من", Icons.Default.ShoppingCart, Orange, Modifier.weight(1f),
-                            orderCount?.let { faNumber(it) + " سفارش فعال" } ?: "پیگیری سفارش‌ها") { onNavigate("orders") }
-                        ProfileShortcut("کیف پول", Icons.Default.AccountBalanceWallet, violet, Modifier.weight(1f),
-                            walletBalance?.let { formatMoney(it) + " تومان" } ?: "موجودی و اعتبار") { view = "wallet" }
-                    } }
-                    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ProfileShortcut("گزارش خرید", Icons.Default.BarChart, blue, Modifier.weight(1f), "سفارش‌ها و خریدها") { onNavigate("summary") }
-                        ProfileShortcut("سریال‌های من", Icons.Default.QrCode2, green, Modifier.weight(1f), "دستگاه‌های خریداری‌شده") { onNavigate("serials") }
-                    } }
                     item { ProfileShortcut("مدیریت حساب کاربری", Icons.Default.PersonOutline, blue, Modifier.fillMaxWidth(),"ویرایش اطلاعات کاربری") { openProfileDetail("edit") } }
-                    if(accountAccess.isBlank() || accountAccess=="manager") item { ProfileShortcut("دسترسی کاربران",Icons.Default.Groups,blue,Modifier.fillMaxWidth(),"ایجاد و تغییر دسترسی کاربران"){view="users"} }
+                    if(accountAccess.isBlank() || accountAccess=="manager") item { ProfileShortcut("دسترسی کاربران",Icons.Default.Groups,blue,Modifier.fillMaxWidth(),"ایجاد و تغییر دسترسی کاربران"){openProfileDetail("users")} }
                     item { ProfileShortcut("آدرس‌های من",Icons.Default.LocationOn,green,Modifier.fillMaxWidth(),"افزودن و حذف آدرس"){onNavigate("addresses")} }
                     item { ProfileShortcut("مدیریت اطلاعات حساب بانکی (شبا)", Icons.Default.CreditCard, violet, Modifier.fillMaxWidth()) { openProfileDetail("bank") } }
-                    item { ProfileShortcut("فاکتورهای من", Icons.AutoMirrored.Filled.ReceiptLong, Orange, Modifier.fillMaxWidth(), onClick = onProforma) }
-                    item { ProfileShortcut("تنظیمات", Icons.Default.Settings, green, Modifier.fillMaxWidth()) { view = "settings" } }
-                    item { ProfileShortcut("اعلان‌ها", Icons.Default.Notifications, Danger, Modifier.fillMaxWidth()) { onNavigate("inbox") } }
-                    item { ProfileShortcut("تماس با ما", Icons.Default.HeadsetMic, blue, Modifier.fillMaxWidth()) { view = "contact" } }
-                    item { ProfileShortcut("خروج از حساب", Icons.AutoMirrored.Filled.Logout, Danger, Modifier.fillMaxWidth(), onClick = onLogout) }
                 }
             }
         }

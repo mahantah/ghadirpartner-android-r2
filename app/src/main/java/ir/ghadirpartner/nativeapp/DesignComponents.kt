@@ -49,7 +49,7 @@ internal fun DesignField(
     enabled: Boolean = true, modifier: Modifier = Modifier, singleLine: Boolean = true,
     textDirection: TextDirection = TextDirection.Unspecified, textAlign: TextAlign = TextAlign.Start,
     compact: Boolean = false, fieldError: String = "",
-    pill: Boolean = false, fieldGlyph: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    prefix: String = "", pill: Boolean = false, fieldGlyph: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val fieldHeight = if (compact) 46.dp else 52.dp
     val fieldShape = if (pill) RoundedCornerShape(50) else RoundedCornerShape(16.dp)
@@ -68,6 +68,7 @@ internal fun DesignField(
                     .border(1.dp,if (fieldError.isBlank()) Border else Danger,fieldShape)
                     .padding(horizontal=14.dp,vertical=if (compact) 7.dp else 12.dp), verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    if (prefix.isNotBlank()) Text(prefix, color = Ink, fontSize = 14.sp)
                     if (fieldGlyph != null) {
                         Icon(fieldGlyph, null, tint = Ink, modifier = Modifier.size(23.dp))
                     }

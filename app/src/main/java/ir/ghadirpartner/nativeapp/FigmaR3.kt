@@ -43,8 +43,7 @@ internal fun rememberBiometricEnabled(context:Context,account:String):Boolean {
 }
 
 @Composable
-internal fun PortalGlassHeader(title: String, dashboard: Boolean, unread: Int, onMenu: () -> Unit, onOffers: () -> Unit, onBell: () -> Unit) {
-    val context=LocalContext.current
+internal fun PortalGlassHeader(title: String, onMenu: () -> Unit, onOffers: () -> Unit) {
     Row(Modifier.fillMaxWidth().background(PortalBrandBrush).statusBarsPadding().heightIn(min=76.dp).padding(horizontal=20.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         TextButton(onClick=onMenu) {Text("☰",color=Color.White,fontSize=24.sp)}
         Column(Modifier.weight(1f)) {
@@ -52,11 +51,6 @@ internal fun PortalGlassHeader(title: String, dashboard: Boolean, unread: Int, o
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             FigmaSvg("offers_night","طرح‌ها و آفرها",Modifier.size(40.dp,44.dp).clickable(onClick=onOffers))
-            FigmaSvg("theme_night",if(AppAppearance.dark) "حالت روز" else "حالت شب",Modifier.size(40.dp,44.dp).clickable {AppAppearance.toggle(context)})
-            Box {
-                FigmaSvg("bell_night","اعلان‌ها",Modifier.size(40.dp,44.dp).clickable(onClick=onBell))
-                if(unread>0) Badge(Modifier.align(Alignment.TopEnd),containerColor=Orange,contentColor=Navy){Text(faNumber(unread),fontSize=9.sp)}
-            }
         }
     }
 }

@@ -170,9 +170,11 @@ internal fun CustomerWallet(api: ApiClient, onEditBank: () -> Unit = {}) {
                     Text(error, color = Danger)
                     GhadirButton("به‌روزرسانی موجودی", { retry++ }, secondary = true)
                 }
-                ApprovedWalletCredit(snapshot)
                 WalletRefundSection(api,wallet.l("available"),onEditBank)
-                ApprovedWalletTransactions(wallet.arr("transactions").objects())
+                var showHistory by rememberSaveable { mutableStateOf(false) }
+                ApprovedButton("مشاهده گردش کیف پول", { showHistory = !showHistory }, secondary = true, modifier = Modifier.fillMaxWidth())
+                if (showHistory) ApprovedWalletTransactions(wallet.arr("transactions").objects())
+                ApprovedWalletCredit(snapshot)
             }
         }
     }

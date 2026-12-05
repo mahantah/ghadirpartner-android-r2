@@ -17,6 +17,6 @@ internal val CartSurface
 /** Keep text opaque while portal section fills reveal the existing artwork. */
 private val sectionOpacity get() = if(BuildConfig.APP_MODE != "portal") 1f else if(AppAppearance.dark) BuildConfig.SECTION_OPACITY_DARK else BuildConfig.SECTION_OPACITY_LIGHT
 val AppSurface get() = (if(AppAppearance.dark) Color(0xFF1B2430) else Color.White).copy(alpha=sectionOpacity)
-val AppSecondary get() = (if(AppAppearance.dark) Color(0xFF253140) else Color(0xFFFFF0E2)).copy(alpha=sectionOpacity)
-val AppInk get() = if(AppAppearance.dark) Color(0xFFF4F6FA) else Color(0xFF302A27)
+val AppSecondary get() = (if(AppAppearance.dark) Color(0xFF253140) else ApprovedPalette.secondary).copy(alpha=sectionOpacity)
+val AppInk get() = if(AppAppearance.dark) Color(0xFFF4F6FA) else ApprovedPalette.ink
 

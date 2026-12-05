@@ -1,5 +1,7 @@
 package ir.ghadirpartner.nativeapp
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +21,9 @@ import org.json.JSONObject
 
 /** Let the customer review and respond to the latest amendment independently of the checkout. */
 @Composable
-internal fun OrderAmendmentPanel(api: ApiClient, orderId: Int, orderUpdatedAt: String) {
+internal fun OrderAmendmentPanel(api: ApiClient, order: JSONObject, onResolved: () -> Unit) {
+    val orderId = order.i("id")
+    val orderUpdatedAt = order.s("updated_at")
     val repository = remember(api) { OrderFollowupRepository(api) }
     val scope = rememberCoroutineScope()
     var amendment by remember(orderId) { mutableStateOf<JSONObject?>(null) }
@@ -48,29 +52,27 @@ internal fun OrderAmendmentPanel(api: ApiClient, orderId: Int, orderUpdatedAt: S
             Text("اصلاحیهٔ سفارش · نسخهٔ " + faNumber(entry.i("version")), color = Ink, fontWeight = FontWeight.Bold)
             Text(status, color = Ink)
             Text(entry.s("reason"), color = Ink)
-            DetailLine("مبلغ قبلی", formatMoney(entry.l("previous_total")) + " تومان")
-            DetailLine("مبلغ پیشنهادی", formatMoney(entry.l("total")) + " تومان")
-            val difference = entry.l("difference")
-            DetailLine("تغییر مبلغ فاکتور", if (difference == 0L) "بدون تغییر" else
-                (if (difference > 0L) "افزایش " else "کاهش ") + formatMoney(kotlin.math.abs(difference)) + " تومان")
-            DetailLine("نوع فاکتور", entry.s("invoice"))
-            DetailLine("روش ارسال", entry.s("shipping"))
-            if (entry.s("address").isNotBlank()) DetailLine("نشانی ارسال", entry.s("address"))
-            HorizontalDivider()
-            for (row in entry.arr("items").objects()) {
-                val type = when (row.s("type")) {
-                    "serial" -> "سریال آزاد"
-                    "panel" -> "ثبت در پنل"
-                    "agent" -> "عامل فروش"
-                    else -> ""
+            Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                listOf(order to "سفارش قبل", entry to "اصلاحیه سفارش جدید").forEachIndexed { index, (snapshot,title) ->
+                    ApprovedSurface(Modifier.weight(1f)) {
+                        Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Text(title, color=ApprovedPalette.ink,fontWeight=FontWeight.Bold)
+                            Text(formatMoney(if(index==0) entry.l("previous_total") else entry.l("total"))+" تومان", color=Orange)
+                            for (row in snapshot.arr("items").objects()) {
+                                val quantity = if(row.has("quantity")) row.i("quantity") else row.i("qty")
+                                Text(row.s("product")+" × "+faNumber(quantity),fontSize=13.sp)
+                                Text(formatMoney(row.l("unit"))+" تومان",color=Muted,fontSize=12.sp)
+                            }
+                            for (field in listOf("invoice","shipping","address")) {
+                                if(snapshot.s(field).isNotBlank()) Text(snapshot.s(field),fontSize=12.sp)
+                            }
+                            for ((key,label) in listOf("cash_amount" to "نقد","check_amount" to "چک","credit_amount" to "اعتبار","wallet_amount" to "کیف پول")) {
+                                val amount=snapshot.obj("settlement").l(key)
+                                if(amount>0L) Text(label+" "+formatMoney(amount),fontSize=12.sp)
+                            }
+                        }
+                    }
                 }
-                val label = listOf(type, row.s("switch")).filter(String::isNotBlank).joinToString(" · ")
-                DetailLine(row.s("product"), faNumber(row.i("quantity")) + " عدد × " + formatMoney(row.l("unit")) + " تومان")
-                if (label.isNotBlank()) Text(label, color = Muted)
-            }
-            for ((key, label) in listOf("cash_amount" to "نقد", "check_amount" to "چک", "credit_amount" to "اعتبار", "wallet_amount" to "کیف پول")) {
-                val amount = entry.obj("settlement").l(key)
-                if (amount > 0L) DetailLine(label, formatMoney(amount) + " تومان")
             }
             if (error.isNotBlank()) {
                 Text(error, color = Danger)
@@ -99,6 +101,7 @@ internal fun OrderAmendmentPanel(api: ApiClient, orderId: Int, orderUpdatedAt: S
                             amendment = result.optJSONObject("amendment")
                             error = ""
                             decision = ""
+                            onResolved()
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {

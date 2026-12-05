@@ -68,6 +68,7 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
     LaunchedEffect(view){pageScroll.scrollTo(0)}
     val loginStore=remember(context){SecureLoginStore(context)}
     val savedLogin=remember {loginStore.load()}
+    var smsMode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var rememberLogin by remember {mutableStateOf(savedLogin!=null)}
     var identity by remember {mutableStateOf(savedLogin?.identity.orEmpty())}
     var password by remember {mutableStateOf(savedLogin?.password.orEmpty())}
@@ -148,22 +149,19 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
     }
     BoxWithConstraints(
         Modifier.fillMaxSize()
-            .paint(painterResource(R.drawable.brand_login_waves), contentScale = ContentScale.Crop)
+            .background(AppBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
     ) {
-    val portalLogin = api.isPortal && view == "login"
-    val keyboardVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
-    // Reserve the part of the artwork occupied by the logo while the keyboard is closed.
-    val logoClearance = if (portalLogin && !keyboardVisible) maxHeight * BuildConfig.LOGIN_LOGO_CLEARANCE else 14.dp
     Column(
-        Modifier.fillMaxWidth().verticalScroll(pageScroll),
+        Modifier.fillMaxWidth().verticalScroll(pageScroll).heightIn(min = maxHeight).padding(vertical=12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
         if (view == "login") {
-            Spacer(Modifier.height(logoClearance))
+            Image(painterResource(R.drawable.brand_logo), "قدیر پرداخت", Modifier.size(72.dp))
+            Spacer(Modifier.height(12.dp))
         } else Surface(color=AppSurface.copy(alpha=.94f)) {
             PortalBackHeader(when(view){"otp"->"کد تأیید";"biometric"->"ورود امن";else->"ورود به قدیر پارتنر"}) {
                 loginPrompt?.cancelAuthentication();view="login";error=""
@@ -202,18 +200,23 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
                 }
                 else->{
                     LoginFormHeading(if (api.isPortal) "ورود به قدیر پارتنر" else "ورود به اتوماسیون")
+                    if (api.isPortal) DesignChoices(listOf("password" to "ورود با رمز", "sms" to "ورود با پیامک"),
+                        if(smsMode) "sms" else "password", { smsMode=it=="sms";error="" })
                     DesignField(if(api.isPortal)"شماره همراه" else "نام کاربری",identity,{val next=asciiDigits(it).take(100);if(next!=identity)password="";identity=next;error=""},
                         if(api.isPortal)"۰۹۱۲…" else "نام کاربری",R.drawable.r54_phone,
                         keyboardType=if(api.isPortal)androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text,
                         compact=true)
-                    DesignField("رمز عبور",password,{password=it;error=""},"رمز عبور",R.drawable.r54_eye,onIcon={visible=!visible},
+                    if (!smsMode) DesignField("رمز عبور",password,{password=it;error=""},"رمز عبور",R.drawable.r54_eye,onIcon={visible=!visible},
                         transformation=if(visible)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
                         compact=true)
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                        Checkbox(rememberLogin,{rememberLogin=it;if(!it)loginStore.clear()},enabled=!loading)
-                        Text("مرا به خاطر بسپار",color=Ink,fontSize=14.sp)
+                        if (!smsMode) Checkbox(rememberLogin,{rememberLogin=it;if(!it)loginStore.clear()},enabled=!loading)
+                        if (!smsMode) Text("مرا به خاطر بسپار",color=Ink,fontSize=13.sp)
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick={view="reset"},enabled=!loading) {Text("فراموشی رمز")}
                     }
-                    WebLoginButton(if(loading)"در حال ورود…" else "ورود",{
+                    if (smsMode) WebLoginButton("دریافت کد ورود", {requestOtp()}, enabled=!loading && countdown==0 && identity.matches(Regex("09[0-9]{9}")))
+                    else WebLoginButton(if(loading)"در حال ورود…" else "ورود",{
                         scope.launch {loading=true;error="";try{
                             val authenticated=api.login(identity,password)
                             val savedIdentity=authenticated.s("username").ifBlank{identity.trim()}
@@ -223,19 +226,14 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
                             catch(e:kotlinx.coroutines.CancellationException){throw e}
                             catch(e:Exception){error=e.message?:"ورود ناموفق بود"}finally{loading=false}}
                     },enabled=!loading&&identity.isNotBlank()&&password.isNotBlank())
-                    if(api.isPortal) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.weight(1f)) {
-                            WebLoginButton("ورود با کد پیامکی", { requestOtp() }, enabled=!loading&&countdown==0&&identity.matches(Regex("09[0-9]{9}")), secondary=true, icon = Icons.Outlined.Sms, tone = SettlementEditor.Online.paymentAccent)
+                    if(api.isPortal) {
+                        WebLoginButton("درخواست عضویت", { view="membership";error="" },enabled=!loading,secondary=true)
+                        Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
+                            IconButton(onClick={view="biometric";biometricFailed=false;error=""},
+                                enabled=!loading && biometricEnabled(context,canonicalPortalIdentity(identity))) {
+                                Icon(Icons.Outlined.Fingerprint, "ورود با اثر انگشت", Modifier.size(24.dp))
+                            }
                         }
-                        Box(Modifier.weight(1f)) {
-                            WebLoginButton("درخواست عضویت", { view="membership";error="" },enabled=!loading,secondary=true, icon = Icons.Outlined.PersonAdd, tone = SettlementEditor.Wallet.paymentAccent)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        if(api.isPortal) Box(Modifier.weight(1f)) {
-                            WebLoginButton("ورود با اثر انگشت",{view="biometric";biometricFailed=false;error=""},enabled=!loading&&biometricEnabled(context,canonicalPortalIdentity(identity)),secondary=true, icon = Icons.Outlined.Fingerprint, tone = SettlementEditor.Deposit.paymentAccent)
-                        }
-                        Box(Modifier.weight(1f)) {WebLoginButton("فراموشی رمز",{view="reset"},enabled=!loading,secondary=true, icon = Icons.Outlined.Key, tone = SettlementEditor.Credit.paymentAccent)}
                     }
 
                 }
@@ -342,8 +340,8 @@ private fun WebLoginButton(
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (secondary) tinted else Color(0xFFF58220),
-            contentColor = if (secondary) Ink else Navy,
+            containerColor = if (secondary) tinted else ApprovedPalette.accent,
+            contentColor = if (secondary) Ink else Color.White,
         ),
     ) {
         if (icon != null) {

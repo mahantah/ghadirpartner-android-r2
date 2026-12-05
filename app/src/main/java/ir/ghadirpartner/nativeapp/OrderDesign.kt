@@ -110,7 +110,7 @@ internal fun ApprovedOrderProduct(line: JSONObject) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                PosTerminalIcon()
+                CatalogPhoto(line.s("product"))
                 Text(
                     shortProductName(line.s("product")),
                     color = ApprovedPalette.ink,

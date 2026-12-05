@@ -37,7 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 internal val PortalBrandBrush
-    get() = Brush.linearGradient(listOf(Color(0xFF101D39), Color(0xFF173C72)))
+    get() = Brush.linearGradient(listOf(ApprovedPalette.walletStart, ApprovedPalette.accent))
 
 @Immutable
 private data class MethodDesign(val title: String, val example: String, val icon: Int, val accent: Color, val light: Color) {

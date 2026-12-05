@@ -46,7 +46,7 @@ internal fun WalletRefundSection(api: ApiClient, available: Long, onEditBank: ()
     if(denied) return
     val pending=requests.any {it.s("status") in listOf("pending","approved")}
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        GhadirButton("درخواست عودت وجه",{expanded=!expanded},enabled=!busy&&!pending&&available>0L,secondary=true)
+        GhadirButton("برداشت از کیف پول",{expanded=!expanded},enabled=!busy&&!pending&&available>0L,secondary=true)
         if(pending) Text("درخواست عودت شما در انتظار بررسی مالی است.",color=Muted)
         if(expanded) {
             DesignNotice("پس از تأیید مالی، مبلغ از کیف پول کسر و برای واریز به حساب شما پیگیری می‌شود.")

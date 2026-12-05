@@ -158,19 +158,19 @@ fun PortalInbox(state:PortalInboxState,onOrder:(Int)->Unit,onOffer:(Int)->Unit) 
         if (!notification.b("read")) scope.launch { state.markRead(listOf(notification.s("id"))) }
     }
     val visible = state.items.filter { filter == "all" || it.s("kind") == filter }
-    val unreadIds = visible.filterNot { it.b("read") }.map { it.s("id") }
+    val unreadIds = state.items.filterNot { it.b("read") }.map { it.s("id") }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal=20.dp),contentPadding=PaddingValues(top=12.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         item {
             DesignChoices(listOf("all" to "همه","order" to "سفارش‌ها","offer" to "آفرها"),filter,{filter=it})
         }
         if (state.items.isNotEmpty()) item {
-            TextButton(
+            androidx.compose.material3.OutlinedButton(
                 onClick = { pendingClearAll = state.items.mapTo(mutableSetOf()) { it.s("id") } },
                 enabled = !state.loading,
             ) { Text("پاک کردن همهٔ اعلان‌ها", color = Danger) }
         }
         if (unreadIds.isNotEmpty()) item {
-            TextButton(onClick = { scope.launch { state.markRead(unreadIds) } }, enabled = !state.loading) {
+            androidx.compose.material3.FilledTonalButton(onClick = { scope.launch { state.markRead(unreadIds) } }, enabled = !state.loading) {
                 Text("خواندن همهٔ اعلان‌های این بخش")
             }
         }

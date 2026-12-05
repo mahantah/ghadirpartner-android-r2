@@ -31,6 +31,12 @@ internal object ApprovedPalette {
     val muted get() = color(BuildConfig.DESIGN_MUTED_LIGHT, BuildConfig.DESIGN_MUTED_DARK)
     val border get() = color(BuildConfig.DESIGN_BORDER_LIGHT, BuildConfig.DESIGN_BORDER_DARK)
     val accent get() = color(BuildConfig.DESIGN_ACCENT, BuildConfig.DESIGN_ACCENT)
+    val complement get() = color(BuildConfig.DESIGN_COMPLEMENT, BuildConfig.DESIGN_COMPLEMENT)
+    val highlight get() = color(BuildConfig.DESIGN_HIGHLIGHT, BuildConfig.DESIGN_HIGHLIGHT)
+    val success get() = color(BuildConfig.DESIGN_SUCCESS, BuildConfig.DESIGN_SUCCESS)
+    val danger get() = color(BuildConfig.DESIGN_DANGER, BuildConfig.DESIGN_DANGER)
+    val warning get() = color(BuildConfig.DESIGN_WARNING, BuildConfig.DESIGN_WARNING)
+    val info get() = color(BuildConfig.DESIGN_INFO, BuildConfig.DESIGN_INFO)
     val walletStart get() = color(BuildConfig.DESIGN_WALLET_START, BuildConfig.DESIGN_WALLET_START)
     val walletEnd get() = color(BuildConfig.DESIGN_WALLET_END, BuildConfig.DESIGN_WALLET_END)
 }
@@ -75,7 +81,7 @@ internal fun ApprovedCheckoutProgress(step: Int) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Surface(shape = androidx.compose.foundation.shape.CircleShape,
-                    color = if (index == step) Color(0xFFFF9823) else if (AppAppearance.dark) Color(0xFFBCC9E1) else Color(0xFFE6ECF7),
+                    color = if (index == step) ApprovedPalette.highlight else if (AppAppearance.dark) Color(0xFFBCC9E1) else Color(0xFFE6ECF7),
                     border = BorderStroke(1.dp, ApprovedPalette.border)) {
                     PaymentArtwork(icon, Modifier.size(38.dp).padding(8.dp))
                 }
@@ -99,7 +105,7 @@ internal fun ApprovedPriceCard(product: JSONObject, group: String, onOpenPrices:
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(shape = RoundedCornerShape(14.dp),
                     color = androidx.compose.ui.graphics.lerp(ApprovedPalette.surface, Color(0xFF4E83ED), .16f)) {
-                    PosTerminalIcon(Modifier.padding(8.dp).size(30.dp))
+                    CatalogPhoto(product.s("name"), Modifier.size(64.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(shortProductName(product.s("name")), color = ApprovedPalette.ink,
@@ -270,6 +276,8 @@ internal fun ApprovedWalletTransactions(entries: List<JSONObject>) {
                     null, tint = if (amount >= 0L) Success else Danger)
                 Column(Modifier.weight(1f)) {
                     Text(title, color = ApprovedPalette.ink, fontWeight = FontWeight.Bold)
+                    val order = entry.s("order_number").ifBlank { entry.s("order_id") }
+                    if (order.isNotBlank()) Text("سفارش " + faDigits(order), color = ApprovedPalette.ink)
                     val reference = entry.s("number").ifBlank { entry.s("reference") }
                     if (reference.isNotBlank()) Text(faDigits(reference), color = ApprovedPalette.muted, fontSize = 12.sp)
                     if (entry.s("at").isNotBlank()) Text(formatDateFa(entry.s("at")), color = ApprovedPalette.muted, fontSize = 12.sp)

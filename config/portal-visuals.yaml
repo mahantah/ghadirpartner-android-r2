@@ -1,12 +1,12 @@
 section_opacity_light: 0.96
 section_opacity_dark: 0.96
-background_light: "#FFE9EFF5"
+background_light: "#FFF0F7FF"
 background_dark: "#FF0C131D"
-cart_surface_light: "#FFE9F6EF"
+cart_surface_light: "#FFF0F7FF"
 cart_surface_dark: "#FF16382D"
 login_logo_clearance: 0.34
 page_dialog_height_fraction: 0.90
-nav_home_light: "#FF2558BD"
+nav_home_light: "#FF175CD3"
 nav_home_dark: "#FF91B9FF"
 nav_catalog_light: "#FF007957"
 nav_catalog_dark: "#FF72DCB6"

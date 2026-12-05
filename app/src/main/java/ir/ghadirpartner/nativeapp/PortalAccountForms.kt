@@ -57,11 +57,10 @@ internal fun AccountBankForm(api: ApiClient, onBusyChanged: (Boolean) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("IR", modifier = Modifier.padding(end = 8.dp))
                 DesignField("شماره شبا برای عودت وجه", iban.removePrefix("IR"), {
             iban = "IR" + asciiDigits(it).filter { digit -> digit in '0'..'9' }.take(24)
             message = ""
-        }, "۲۴ رقم", enabled = loaded && !busy,
+        }, "۲۴ رقم", prefix = "IR", keyboardType = KeyboardType.Number, enabled = loaded && !busy,
             fieldError = if (attempted && !bank.validIban()) "شماره شبای معتبر وارد کنید." else "")
             }
         }
