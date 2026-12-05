@@ -1,5 +1,8 @@
 buildscript {
-    repositories { mavenCentral() }
+    repositories {
+        maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
+        mavenCentral()
+    }
     dependencies { classpath 'org.yaml:snakeyaml:2.3' }
 }
 
