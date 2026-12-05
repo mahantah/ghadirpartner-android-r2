@@ -1561,7 +1561,6 @@ private fun PortalCatalog(api: ApiClient, onBack: () -> Unit, onOrder: (String, 
                 ApprovedButton("تلاش دوباره",{retry++})
                 Spacer(Modifier.height(16.dp));ApprovedButton("بازگشت",onBack,secondary=true)
             }
-            group=="abandoned" && abandonedOrder!=null -> Unit
             filtered.isEmpty()->item {
                 DesignState("نتیجه‌ای پیدا نشد","نام مدل را بررسی کنید یا فیلترها را بردارید.",R.drawable.design_search_empty)
                 ApprovedButton("پاک کردن جستجو و فیلترها",{query="";manufacturerFilter="همه سازنده‌ها";modelFilter="همه مدل‌ها";showFilters=false},secondary=true)
