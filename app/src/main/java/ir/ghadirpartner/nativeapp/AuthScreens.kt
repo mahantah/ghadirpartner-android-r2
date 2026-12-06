@@ -149,7 +149,7 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
     }
     BoxWithConstraints(
         Modifier.fillMaxSize()
-            .background(AppBackground)
+            .neoBackdrop()
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
@@ -160,16 +160,18 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         if (view == "login") {
-            Image(painterResource(R.drawable.brand_logo), "قدیر پرداخت", Modifier.size(72.dp))
+            Image(painterResource(R.drawable.partner_mark), "قدیر پرداخت", Modifier.size(88.dp))
+            Text("قدیر پارتنر", color=Ink, fontWeight=FontWeight.Bold, fontSize=30.sp)
+            Text("به حساب خود وارد شوید", color=Muted, fontSize=15.sp)
             Spacer(Modifier.height(12.dp))
         } else Surface(color=AppSurface.copy(alpha=.94f)) {
             PortalBackHeader(when(view){"otp"->"کد تأیید";"biometric"->"ورود امن";else->"ورود به قدیر پارتنر"}) {
                 loginPrompt?.cancelAuthentication();view="login";error=""
             }
         }
-        Surface(modifier=Modifier.padding(horizontal=16.dp).widthIn(max=360.dp).fillMaxWidth(),shape=RoundedCornerShape(24.dp),
-            color=ApprovedPalette.surface,border=androidx.compose.foundation.BorderStroke(1.dp,ApprovedPalette.border)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Surface(modifier=Modifier.padding(horizontal=16.dp).widthIn(max=360.dp).fillMaxWidth(),shape=RoundedCornerShape(40.dp), shadowElevation=8.dp,
+            color=ApprovedPalette.surface.copy(alpha=.8f),border=androidx.compose.foundation.BorderStroke(1.dp,ApprovedPalette.border)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             when(view) {
                 "otp"->{
                     LoginStepHeader("کد تأیید را وارد کنید", "کد ارسال‌شده به شماره "+faDigits(identity), Icons.Outlined.MarkEmailRead)
@@ -199,23 +201,24 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
                     GhadirButton("ورود با رمز عبور",{loginPrompt?.cancelAuthentication();view="login";error=""},secondary=true)
                 }
                 else->{
-                    LoginFormHeading(if (api.isPortal) "ورود به قدیر پارتنر" else "ورود به اتوماسیون")
-                    if (api.isPortal) DesignChoices(listOf("password" to "ورود با رمز", "sms" to "ورود با پیامک"),
+                    if (!api.isPortal) LoginFormHeading("ورود به اتوماسیون")
+                    if (api.isPortal) NeoLoginTabs(listOf("password" to "ورود با رمز", "sms" to "ورود با پیامک"),
                         if(smsMode) "sms" else "password", { smsMode=it=="sms";error="" })
                     DesignField(if(api.isPortal)"شماره همراه" else "نام کاربری",identity,{val next=asciiDigits(it).take(100);if(next!=identity)password="";identity=next;error=""},
-                        if(api.isPortal)"۰۹۱۲…" else "نام کاربری",R.drawable.r54_phone,
+                        if(api.isPortal)"شماره موبایل" else "نام کاربری",R.drawable.r54_phone,
                         keyboardType=if(api.isPortal)androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text,
-                        compact=true)
+                        compact=false, pill=true)
                     if (!smsMode) DesignField("رمز عبور",password,{password=it;error=""},"رمز عبور",R.drawable.r54_eye,onIcon={visible=!visible},
                         transformation=if(visible)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
-                        compact=true)
+                        compact=false, pill=true)
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                         if (!smsMode) Checkbox(rememberLogin,{rememberLogin=it;if(!it)loginStore.clear()},enabled=!loading)
                         if (!smsMode) Text("مرا به خاطر بسپار",color=Ink,fontSize=13.sp)
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick={view="reset"},enabled=!loading) {Text("فراموشی رمز")}
                     }
-                    if (smsMode) WebLoginButton("دریافت کد ورود", {requestOtp()}, enabled=!loading && countdown==0 && identity.matches(Regex("09[0-9]{9}")))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    if (smsMode) WebLoginButton("دریافت کد ورود", {requestOtp()}, enabled=!loading && countdown==0 && identity.matches(Regex("09[0-9]{9}")), modifier=Modifier.weight(1f))
                     else WebLoginButton(if(loading)"در حال ورود…" else "ورود",{
                         scope.launch {loading=true;error="";try{
                             val authenticated=api.login(identity,password)
@@ -225,13 +228,14 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
                         }
                             catch(e:kotlinx.coroutines.CancellationException){throw e}
                             catch(e:Exception){error=e.message?:"ورود ناموفق بود"}finally{loading=false}}
-                    },enabled=!loading&&identity.isNotBlank()&&password.isNotBlank())
+                    },enabled=!loading&&identity.isNotBlank()&&password.isNotBlank(), modifier=Modifier.weight(1f))
+                    if(api.isPortal) WebLoginButton("درخواست عضویت", { view="membership";error="" },enabled=!loading,secondary=true, modifier=Modifier.weight(1f))
+                    }
                     if(api.isPortal) {
-                        WebLoginButton("درخواست عضویت", { view="membership";error="" },enabled=!loading,secondary=true)
                         Box(Modifier.fillMaxWidth(), contentAlignment=Alignment.Center) {
                             IconButton(onClick={view="biometric";biometricFailed=false;error=""},
                                 enabled=!loading && biometricEnabled(context,canonicalPortalIdentity(identity))) {
-                                Icon(Icons.Outlined.Fingerprint, "ورود با اثر انگشت", Modifier.size(24.dp))
+                                Icon(Icons.Outlined.Fingerprint, "ورود با اثر انگشت", Modifier.size(38.dp), tint=ApprovedPalette.complement)
                             }
                         }
                     }
@@ -243,6 +247,9 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
             if(error.isNotBlank()&&view!="biometric")ErrorBanner(error){error=""}
         }
         }
+    }
+    IconButton(onClick={AppAppearance.toggle(context)}, modifier=Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+        Text(if(AppAppearance.dark) "☀" else "☾", color=Ink, fontSize=28.sp)
     }
 }
 }
@@ -332,13 +339,16 @@ private fun WebLoginButton(
     secondary: Boolean = false,
     icon: ImageVector? = null,
     tone: Color = Color.Unspecified,
+    modifier: Modifier = Modifier,
 ) {
     val neutral = if (AppAppearance.dark) AppSecondary else Color(0xFFEDF2F7)
     val tinted = if (tone == Color.Unspecified) neutral else androidx.compose.ui.graphics.lerp(neutral, tone, .16f)
     Button(
-        onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+        onClick = onClick, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(50),
+        border = androidx.compose.foundation.BorderStroke(1.dp, ApprovedPalette.highlight),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation=5.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (secondary) tinted else ApprovedPalette.accent,
             contentColor = if (secondary) Ink else Color.White,

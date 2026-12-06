@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -54,7 +55,7 @@ internal fun DesignField(
     val fieldHeight = if (compact) 46.dp else 52.dp
     val fieldShape = if (pill) RoundedCornerShape(50) else RoundedCornerShape(16.dp)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
-        if(label.isNotBlank()) Text(label, color=Muted, fontSize=12.sp, lineHeight=20.sp,
+        if(label.isNotBlank() && !pill) Text(label, color=Muted, fontSize=12.sp, lineHeight=20.sp,
             modifier=Modifier.fillMaxWidth(), textAlign=TextAlign.Start)
         BasicTextField(value=value, onValueChange=onChange, enabled=enabled,
             singleLine=singleLine, visualTransformation=transformation,
@@ -63,8 +64,8 @@ internal fun DesignField(
             cursorBrush=SolidColor(Orange),
             modifier=Modifier.fillMaxWidth().heightIn(min=fieldHeight).semantics { contentDescription=label },
             decorationBox={inner ->
-                Row(Modifier.fillMaxWidth().heightIn(min=fieldHeight).clip(fieldShape)
-                    .background(if (pill) AppSecondary else AppSurface)
+                Row(Modifier.fillMaxWidth().heightIn(min=fieldHeight).then(if(pill)Modifier.shadow(5.dp,fieldShape) else Modifier).clip(fieldShape)
+                    .background(if (pill) AppSurface else AppSurface)
                     .border(1.dp,if (fieldError.isBlank()) Border else Danger,fieldShape)
                     .padding(horizontal=14.dp,vertical=if (compact) 7.dp else 12.dp), verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -108,7 +109,7 @@ internal fun DesignChoices(choices: List<Pair<String,String>>, selected: String,
                 .background(if(active)Orange else AppSurface)
                 .border(1.dp,if(active)Orange else Border,RoundedCornerShape(12.dp))
                 .selectable(active,role=Role.Tab,onClick={onSelect(key)}).padding(6.dp),contentAlignment=Alignment.Center) {
-                Text(label,color=if(active)Navy else Muted,fontSize=12.sp,lineHeight=18.sp,
+                Text(label,color=if(active)Color.White else Muted,fontSize=12.sp,lineHeight=18.sp,
                     fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
             }
         }
@@ -206,15 +207,15 @@ internal fun DesignOrderCard(order:JSONObject,latest:Boolean=false,onClick:()->U
 @Composable
 internal fun DesignOfferHero(title:String,body:String,button:String?=null,showIcon:Boolean=false,onClick:()->Unit={}) {
     Box(Modifier.fillMaxWidth().heightIn(min=190.dp).clip(RoundedCornerShape(24.dp))) {
-        Image(painterResource(R.drawable.figma_mix_offer),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
+        Image(painterResource(R.drawable.blue_offer),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
         Box(Modifier.matchParentSize().background(Color(0xFF0A1424).copy(alpha=.45f)))
         Column(Modifier.align(Alignment.Center).padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,
             verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if(showIcon)DesignGlyph(R.drawable.design_gift,null,Modifier.size(28.dp))
             Text(title,color=Color.White,fontSize=20.sp,lineHeight=33.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
             Text(body,color=Color.White,fontSize=13.sp,lineHeight=22.sp,textAlign=TextAlign.Center)
-            if(button!=null)Button(onClick=onClick,shape=RoundedCornerShape(16.dp),
-                colors=ButtonDefaults.buttonColors(containerColor=Orange,contentColor=MaterialTheme.colorScheme.onPrimary)) {
+            if(button!=null)Button(onClick=onClick,shape=RoundedCornerShape(50),
+                colors=ButtonDefaults.buttonColors(containerColor=ApprovedPalette.highlight,contentColor=Navy)) {
                 Text(button,fontWeight=FontWeight.Bold)
             }
         }

@@ -228,18 +228,13 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     val direction=LocalLayoutDirection.current
     val titles = mapOf("documents" to "فاکتورهای من", "proforma" to "پیش‌فاکتور", "success" to "سفارش ثبت شد", "serials" to "سریال‌های من", "addresses" to "آدرس‌های من", "home" to "پیشخوان", "catalog" to "قیمت و موجودی", "new" to "ثبت سفارش", "orders" to "سفارش‌های من", "profile" to "پروفایل", "order-detail" to "جزئیات سفارش", "inbox" to "مرکز پیام", "offers" to "طرح‌ها و آفرها")
     ModalNavigationDrawer(drawerState=drawer, gesturesEnabled=false, drawerContent={
-        ModalDrawerSheet(Modifier.widthIn(max=320.dp)) {
+        ModalDrawerSheet(Modifier.widthIn(max=340.dp), drawerContainerColor=AppBackground, drawerShape=RoundedCornerShape(topEnd=36.dp,bottomEnd=36.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
                 TextButton(onClick={AppAppearance.toggle(context)}) { Text(if(AppAppearance.dark)"☀ حالت روز" else "☾ حالت شب") }
                 NotificationBell(inbox.unread, {menuOpen=false;inboxOrigin=screen;selectTab("inbox");appScope.launch {inbox.refresh()}})
                 IconButton(onClick={menuOpen=false}) {Icon(Icons.Default.Close,"بستن منو")}
             }
-            GlassSurface(Modifier.fillMaxWidth().padding(10.dp)) { Column(Modifier.padding(16.dp)) {
-                ProfilePhoto(profilePhotoUri, 52.dp, avatar=true)
-                Text(customerName,fontWeight=FontWeight.Bold)
-
-            Text(if(access.isBlank()||access=="manager") "مدیر نمایندگی" else DelegateAccess.label(access),color=Muted)
-            } }
+            NeoDrawerIdentity(customerName, if(access.isBlank()||access=="manager") "مدیر نمایندگی" else DelegateAccess.label(access))
             listOf("profile" to "حساب کاربری","settings" to "تنظیمات","contact" to "تماس با ما").forEach { (entry,label) ->
                 ProfileShortcut(label, when(entry) {"settings" -> Icons.Default.Settings; "contact" -> Icons.Default.HeadsetMic; else -> Icons.Default.PersonOutline}, Orange, Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp)) { menuOpen=false;accountSection=entry;selectTab(entry) }
             }

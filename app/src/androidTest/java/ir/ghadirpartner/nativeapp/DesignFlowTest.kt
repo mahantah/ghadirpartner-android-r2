@@ -113,7 +113,7 @@ class DesignFlowTest {
                     }
                 } }
             } }
-            waitText("ورود به قدیر پارتنر")
+            waitText("به حساب خود وارد شوید")
             compose.onNodeWithContentDescription("شماره همراه").performScrollTo().performTextReplacement("۰۹۱۲۱۲۳۴۵۶۷")
             compose.onNodeWithText("ورود با پیامک").performScrollTo().performClick()
             compose.onNodeWithText("دریافت کد ورود").performScrollTo().assertIsDisplayed().performClick()
@@ -610,7 +610,7 @@ class DesignFlowTest {
                 waitText("ورود امن")
                 // CI emulator has no enrolled biometric. Password fallback must remain reachable.
                 compose.onNodeWithText("ورود با رمز عبور").performScrollTo().performClick()
-                waitText("ورود به قدیر پارتنر")
+                waitText("به حساب خود وارد شوید")
                 compose.waitForIdle()
                 compose.onNodeWithText("ورود امن").assertDoesNotExist()
             }
@@ -725,7 +725,7 @@ class DesignFlowTest {
                 if(AppAppearance.dark)AppAppearance.toggle(activity)
                 activity.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){LoginScreen(ApiClient(activity,client())){logged.incrementAndGet()}}}}
             }
-            waitText("ورود به قدیر پارتنر");shot("design-login.png")
+            waitText("به حساب خود وارد شوید");shot("design-login.png")
             compose.onNodeWithContentDescription("شماره همراه").performTextInput("۰۹۱۲۱۲۳۴۵۶۷")
             hideKeyboard(scenario)
             compose.onNodeWithText("ورود با پیامک").performScrollTo().performClick()

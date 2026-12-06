@@ -1,6 +1,5 @@
 package ir.ghadirpartner.nativeapp
 
-import androidx.core.graphics.toColorInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -29,7 +28,7 @@ fun FigmaBottomBar(
     items: List<NavItem>, selected: String, onSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(50)
     Box(modifier.fillMaxWidth().padding(horizontal=12.dp, vertical=12.dp)
         .shadow(10.dp, shape).clip(shape)
         .border(1.dp, if(AppAppearance.dark)Color.White.copy(alpha=.18f) else Color.White.copy(alpha=.8f), shape)
@@ -41,32 +40,19 @@ fun FigmaBottomBar(
             items.forEach { item ->
                 val active = item.key == selected
                 Column(Modifier.weight(1f).heightIn(min=60.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .then(if(active) Modifier.background(Orange.copy(alpha=.13f),RoundedCornerShape(18.dp)) else Modifier)
+                    .clip(RoundedCornerShape(50))
+                    .then(if(active) Modifier.background(ApprovedPalette.highlight.copy(alpha=.28f),RoundedCornerShape(50)).border(1.dp,ApprovedPalette.complement,RoundedCornerShape(50)) else Modifier)
                     .selectable(active, role=Role.Tab, onClick={onSelected(item.key)})
                     .padding(vertical=8.dp), horizontalAlignment=Alignment.CenterHorizontally,
                     verticalArrangement=Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-                    val accent = when (item.key) {
-                        "new" -> Color(0xFFB5631D)
-                        "orders" -> Color(0xFF5148A7)
-                        else -> navIconColor(item.key)
-                    }
-                    SharpPortalIcon(item.icon, accent, Modifier.size(29.dp))
+                    Box(Modifier.width(22.dp).height(3.dp).clip(RoundedCornerShape(50))
+                        .background(if(active) ApprovedPalette.complement else Color.Transparent))
+                    androidx.compose.material3.Icon(item.icon, null,
+                        tint=if(active) ApprovedPalette.complement else Ink, modifier=Modifier.size(25.dp))
                     Text(item.label, color=if(active) Orange else Muted, fontSize=10.sp,
                         fontWeight=if(active) FontWeight.Bold else FontWeight.Normal, maxLines=1)
                 }
             }
         }
     }
-}
-
-
-@Composable
-private fun navIconColor(key: String): Color {
-    val value = when (key) {
-        "home" -> if (AppAppearance.dark) BuildConfig.NAV_HOME_DARK else BuildConfig.NAV_HOME_LIGHT
-        "catalog" -> if (AppAppearance.dark) BuildConfig.NAV_CATALOG_DARK else BuildConfig.NAV_CATALOG_LIGHT
-        else -> if (AppAppearance.dark) BuildConfig.NAV_PROFILE_DARK else BuildConfig.NAV_PROFILE_LIGHT
-    }
-    return Color(value.toColorInt())
 }
