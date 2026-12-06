@@ -16,10 +16,10 @@ import androidx.compose.ui.text.ExperimentalTextApi
 import android.os.Build
 import androidx.compose.ui.unit.dp
 
-val Navy = Color(0xFF0B1F3A)
+val Navy = Color(0xFF0B2545)
 val NavyDeep get() = AppInk
 val NavySoft get() = AppInk
-val Orange get() = if(AppAppearance.dark) Color(0xFFF58220) else ApprovedPalette.accent
+val Orange get() = if(AppAppearance.dark) ApprovedPalette.highlight else ApprovedPalette.accent
 val OrangeSoft get() = AppSecondary
 val Canvas get() = AppBackground
 val CardWhite get() = AppSurface

@@ -43,14 +43,16 @@ internal fun rememberBiometricEnabled(context:Context,account:String):Boolean {
 }
 
 @Composable
-internal fun PortalGlassHeader(title: String, onMenu: () -> Unit, onOffers: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(PortalBrandBrush).statusBarsPadding().heightIn(min=76.dp).padding(horizontal=20.dp,vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick=onMenu) {Text("☰",color=Color.White,fontSize=24.sp)}
-        Column(Modifier.weight(1f)) {
-            Text(title,color=Color.White,fontSize=19.sp,lineHeight=33.sp,fontWeight=FontWeight.Bold,maxLines=2)
-        }
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            FigmaSvg("offers_night","طرح‌ها و آفرها",Modifier.size(40.dp,44.dp).clickable(onClick=onOffers))
+internal fun PortalGlassHeader(title: String?, onMenu: () -> Unit) {
+    Box(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        if (title == null) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(R.drawable.partner_mark), "قدیر پرداخت",
+                Modifier.size(56.dp).clickable(onClickLabel = "باز کردن منو", onClick = onMenu)
+            )
+        } else {
+            Text(title, color = Ink, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) { Text("☰", color = Ink) }
         }
     }
 }

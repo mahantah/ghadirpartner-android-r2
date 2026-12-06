@@ -48,7 +48,9 @@ internal fun IssuedInvoices(api: ApiClient) {
         if(saved.isNotBlank()) item {Text("فایل ذخیره شد: "+saved)}
         items(invoices,key={it.i("order_id")}) {row ->
             val id=row.i("order_id")
-            GhadirButton("دریافت فاکتور "+faDigits(row.s("number")),{
+            ApprovedSurface { Column(Modifier.padding(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Text("فاکتور سفارش "+faDigits(row.s("number").ifBlank { id.toString() }),color=Ink,fontWeight=FontWeight.Bold)
+            GhadirButton("دریافت فایل فاکتور",{
                 busy=true
                 scope.launch {
                     try { saved=api.downloadFile("/api/issued-invoices/document?order_id=$id","invoice-$id.pdf","application/pdf") }
@@ -57,6 +59,7 @@ internal fun IssuedInvoices(api: ApiClient) {
                     finally {busy=false}
                 }
             },enabled=!busy)
+            } }
         }
     }
 }

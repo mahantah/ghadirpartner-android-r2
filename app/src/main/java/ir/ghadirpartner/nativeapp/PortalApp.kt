@@ -219,7 +219,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
         "order-detail" -> orderOrigin
         else -> screen
     }
-    val navScreen=when(screen){"serials","serial-detail","order-detail","success","revision"->"orders";"documents","proforma","addresses","summary"->"profile";"inbox","offers"->"home";else->screen}
+    val navScreen=when(screen){"serials","serial-detail","order-detail","success","revision"->"orders";"documents"->"orders";"proforma","addresses","summary"->"profile";"inbox","offers"->"home";else->screen}
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var profileEntry by rememberSaveable { mutableStateOf("profile") }
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -258,10 +258,10 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
             val title=if(baseScreen=="serial-detail")"سریال دستگاه‌ها" else if(baseScreen=="profile")profileTitle else if(baseScreen=="revision"&&checkoutTitle=="ثبت سفارش")"اصلاح سفارش" else if(baseScreen in setOf("new","revision"))checkoutTitle else if(baseScreen=="offers"&&selectedOffer!=null)"جزئیات آفر" else titles[baseScreen]?:"قدیر پارتنر"
             if(backScreen) PortalBackHeader(if(title=="نحوه تسویه") "تسویه حساب" else title) {
                 goBack()
-            } else PortalGlassHeader(title,onMenu={if(!checkoutBusy&&!profileBusy)menuOpen=true},onOffers={if(!checkoutBusy&&!profileBusy){if(baseScreen=="new")parkActiveCheckout();offersOrigin=baseScreen;selectedOffer=null;screen="offers"}})
+            } else PortalGlassHeader(title.takeUnless { baseScreen == "home" }) { if (!checkoutBusy && !profileBusy) menuOpen = true }
         },
         bottomBar = {
-            if(!keyboardVisible)FigmaBottomBar(visiblePortalNav,navScreen,::selectTab,modifier=Modifier.background(if (AppAppearance.dark) Color(0xFF172B43) else Color(0xFFEDF3FC)).navigationBarsPadding())
+            if(!keyboardVisible)FigmaBottomBar(visiblePortalNav,navScreen,::selectTab,modifier=Modifier.background(if (AppAppearance.dark) Color(0xFF172B43) else ApprovedPalette.background).navigationBarsPadding())
         }
     ) { pad ->
         val bodyPadding=PaddingValues(start=pad.calculateStartPadding(direction),top=pad.calculateTopPadding(),end=pad.calculateEndPadding(direction),bottom=pad.calculateBottomPadding())
@@ -363,7 +363,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                             runCatching {java.io.File(context.cacheDir,"checkout-state").deleteRecursively()}
                             onLogout()
                         },
-                        onProforma = { screen="documents" }, onNavigate = {
+                        onProforma = { navigate("documents") }, onNavigate = {
                             if(it=="orders") ordersFromProfile=true
                             if(it=="serials") serialsOrigin="profile"
                             if(it=="offers") offersOrigin="profile"
@@ -533,16 +533,16 @@ private fun PortalHome(api: ApiClient, customerName: String, navigate: (String) 
             Text("خلاصه حساب شما",color=Muted,fontSize=14.sp,lineHeight=23.sp)
         }}
         item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            ProfileShortcut("کیف پول",Icons.Default.AccountBalanceWallet,Orange,Modifier.weight(1f),balance?.let { formatMoney(it)+" تومان" } ?: "مشاهده کیف پول") {navigate("wallet")}
-            ProfileShortcut("طرح‌های من",Icons.Default.LocalOffer,ApprovedPalette.complement,Modifier.weight(1f)) {navigate("offers")}
+            ProfileShortcut("کیف پول",Icons.Default.AccountBalanceWallet,Orange,Modifier.weight(1f).height(90.dp),balance?.let { formatMoney(it)+" تومان" } ?: "مشاهده کیف پول") {navigate("wallet")}
+            ProfileShortcut("طرح‌های من",Icons.Default.LocalOffer,ApprovedPalette.complement,Modifier.weight(1f).height(90.dp)) {navigate("offers")}
         } }
         item {DesignOfferHero(featured?.s("title")?:"طرح‌ها و آفرهای قدیر پارتنر",
             featured?.s("description")?.ifBlank {"شرایط و مدل‌های مشمول را ببینید."}
                 ?:"پیشنهادهای مجاز حساب شما در بخش آفرها نمایش داده می‌شوند.",
             "مشاهده آفر") {if(featured!=null)openOffer(featured.i("id")) else navigate("offers")}}
         item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            ProfileShortcut("سریال‌های من",Icons.Default.QrCode2,Orange,Modifier.weight(1f)) {navigate("serials")}
-            ProfileShortcut("فاکتورهای من",Icons.AutoMirrored.Filled.ReceiptLong,Orange,Modifier.weight(1f)) {navigate("documents")}
+            ProfileShortcut("سریال‌های من",Icons.Default.QrCode2,Orange,Modifier.weight(1f).height(90.dp)) {navigate("serials")}
+            ProfileShortcut("فاکتورهای من",Icons.AutoMirrored.Filled.ReceiptLong,Orange,Modifier.weight(1f).height(90.dp)) {navigate("documents")}
         } }
         if (ordersLoaded) {
             if (orders.isEmpty()) item {
@@ -633,10 +633,9 @@ private fun PortalOrders(
             }}
         }
         if(!deliveredOnly)item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick={onNavigate("serials")}) {Text("سریال‌های من")}
-                TextButton(onClick={onNavigate("documents")}) {Text("فاکتورهای من")}
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                ProfileShortcut("سریال‌های من", Icons.Default.QrCode2, Orange, Modifier.fillMaxWidth()) {onNavigate("serials")}
+                ProfileShortcut("فاکتورهای من", Icons.AutoMirrored.Filled.ReceiptLong, Orange, Modifier.fillMaxWidth()) {onNavigate("documents")}
                 ApprovedButton("سفارش جدید", {onNavigate("new")})
             }
         }
@@ -1669,8 +1668,8 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
             if(saved.isNotBlank()&&view in setOf("profile","settings"))item {DesignNotice(saved)}
             when(view) {
                 "settings"->{
-                    item {GhadirButton("امنیت و حریم خصوصی",{view="security"},secondary=true)}
-                    if (accountAccess.isBlank() || accountAccess == "manager") item {GhadirButton("دسترسی کاربران",{openProfileDetail("users")},secondary=true)}
+                    item {ProfileShortcut("امنیت حساب",Icons.Default.Lock,Orange,Modifier.fillMaxWidth(),"قفل بیومتریک و تغییر رمز ورود") {view="security"}}
+                    if (accountAccess.isBlank() || accountAccess == "manager") item {ProfileShortcut("دسترسی کاربران",Icons.Default.Groups,Orange,Modifier.fillMaxWidth(),"ایجاد و تغییر دسترسی کاربران") {openProfileDetail("users")}}
                 }
                 "security"->{
                     item {GhadirButton("تغییر رمز ورود",{view="password"},secondary=true)}
@@ -1680,7 +1679,7 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
                 "password"->{item {AccountPasswordForm(api,me.s("username"),onChanged={saved="رمز ورود با موفقیت تغییر کرد.";view="settings"},onBusyChanged={saving=it})}}
                 "users"-> item { AccountUsersForm(api, onBusyChanged={saving=it}) }
                 "wallet" -> item { CustomerWallet(api, onEditBank={openProfileDetail("bank")}) }
-                "contact" -> item { SupportMessengerActions() }
+                "contact" -> { item { SupportMessengerActions() }; item { PortalPrivacyLink() } }
                 "bank" -> item { AccountBankForm(api, onBusyChanged={saving=it}) }
                 "edit"->{
                     item {
@@ -1752,14 +1751,7 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
                 }
             }
         }
-        if (isOverview) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                PortalPrivacyLink()
-            }
-        }
+
     }
 }
 @Composable

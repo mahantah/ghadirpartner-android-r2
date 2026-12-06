@@ -140,7 +140,7 @@ class PortalInboxState(private val api:ApiClient,context:android.content.Context
 fun NotificationBell(unread: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick=onClick,modifier=modifier.size(48.dp).glass()) {
         Box(contentAlignment=Alignment.TopEnd) {
-            Image(painterResource(R.drawable.figma_bell),"پیام‌ها و آفرها؛ ${faNumber(unread)} خوانده‌نشده",Modifier.size(24.dp))
+            Image(painterResource(R.drawable.figma_bell),"پیام‌ها و آفرها؛ ${faNumber(unread)} خوانده‌نشده",Modifier.size(24.dp), colorFilter=androidx.compose.ui.graphics.ColorFilter.tint(Ink))
             if(unread>0) Badge(containerColor=Orange,contentColor=Navy) { Text(if(unread>99) "۹۹+" else faNumber(unread),fontSize=9.sp) }
         }
     }

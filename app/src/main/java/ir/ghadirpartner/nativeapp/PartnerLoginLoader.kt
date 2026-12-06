@@ -1,5 +1,5 @@
-// From Uiverse.io by SchawnnahJ - https://uiverse.io/SchawnnahJ/tough-baboon-87
-// MIT License, Copyright (c) SchawnnahJ
+// From Uiverse.io by fanishah - https://uiverse.io/fanishah/fat-dodo-89
+// MIT License, Copyright (c) fanishah (fattah)
 package ir.ghadirpartner.nativeapp
 
 import androidx.compose.animation.core.*
@@ -9,37 +9,54 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.sin
 
-/** Animate the paired bars over the original mark while account data loads. */
+private val eyeFinish = CubicBezierEasing(.17f, 0f, .58f, 1f)
+private val blinkFinish = CubicBezierEasing(0f, 0f, .28f, 1f)
+
+/** Draw the orbiting eyes and alternating semicircles over the transparent partner mark. */
 @Composable
 internal fun PartnerLoginLoader() {
-    val transition = rememberInfiniteTransition(label = "partner-loader")
-    val phase by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2000, easing=LinearEasing)), label="cycle")
+    val cycle = rememberInfiniteTransition(label = "partner-loader")
+    val phase by cycle.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing)), label = "orbit")
+    val gradient = remember { Brush.verticalGradient(listOf(Color(0xFF0DBDF2), Color(0xFF0D4DF2))) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Image(painterResource(R.drawable.brand_logo), null, Modifier.size(136.dp), alpha=.12f)
-        Canvas(Modifier.size(52.dp)) {
-            val unit = size.minDimension / 2.5f
-            val start = if (phase < .35f) 0f else if (phase < .7f) .35f else .7f
-            val end = if (start == 0f) .35f else if (start == .35f) .7f else 1f
-            val t = CubicBezierEasing(.25f,.1f,.25f,1f).transform((phase-start)/(end-start))
-            val stretch = if (start == 0f) t else if (start == .35f) 1f-t else 0f
-            val shift = if (start == 0f) 1f-t else if (start == .35f) -t else 2*t-1f
-            rotate(165f) {
-                for (horizontal in listOf(true,false)) for (sign in listOf(-1,1)) {
-                    val longSide = (.5f+2f*stretch)*unit
-                    val w = if(horizontal) longSide else .5f*unit
-                    val h = if(horizontal) .5f*unit else longSide
-                    val x = center.x + sign*unit*(if(horizontal) shift else .5f)
-                    val y = center.y + sign*unit*(if(horizontal) -.5f else shift)
-                    drawRoundRect(if(sign==1) Color(0xBF183153) else Color(0xBFF58220),
-                        Offset(x-w/2,y-h/2),Size(w,h),CornerRadius(unit/4))
-                }
+        Image(painterResource(R.drawable.partner_mark), null, Modifier.size(104.dp), alpha = .18f)
+        Canvas(Modifier.size(128.dp).semantics { contentDescription = "در حال بارگذاری" }) {
+            val unit = size.minDimension / 128f
+            val radius = 56f * unit
+            fun progress(start: Float, end: Float, easing: Easing = FastOutSlowInEasing): Float =
+                easing.transform(((phase - start) / (end - start)).coerceIn(0f, 1f))
+            val ease = CubicBezierEasing(.42f, 0f, .58f, 1f)
+            fun eye(angle: Float, scale: Float, blink: Float = 1f) {
+                val radians = Math.toRadians(angle.toDouble())
+                val point = center + Offset(sin(radians).toFloat() * radius, -cos(radians).toFloat() * radius)
+                val rx = 8f * unit * scale
+                val ry = rx * blink
+                clipRect(bottom = center.y) { drawOval(gradient, Offset(point.x - rx, point.y - ry), Size(2f * rx, 2f * ry)) }
             }
+            val first = progress(.60f, 1f, eyeFinish)
+            val second = progress(.70f, 1f, blinkFinish)
+            eye(-260f + 220f * progress(0f, .5f, ease) + 265f * first, 1f - .65f * first)
+            eye(-260f + 300f * progress(0f, .5f, ease) + 110f * second, 1f - .60f * second,
+                1f - progress(.5f, .525f, ease) + progress(.525f, .55f, ease))
+            val rotation = if (phase < .5f) 180f + 180f * progress(.25f, .5f, CubicBezierEasing(0f,0f,.58f,1f))
+                else 360f * progress(.5f, 1f, ease)
+            val sweep = 180f * progress(0f, .25f, CubicBezierEasing(.42f,0f,1f,1f))
+            drawArc(gradient, rotation, sweep, false, Offset(8f*unit,8f*unit), Size(radius*2,radius*2),
+                style = Stroke(width = 12f*unit, cap = StrokeCap.Round))
         }
     }
 }
