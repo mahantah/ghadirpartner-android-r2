@@ -166,7 +166,7 @@ internal fun DesignOtp(value:String,onChange:(String)->Unit,label:String="کد �
 /** Display the original brand artwork supplied for the app. */
 @Composable
 internal fun PortalHeaderLogo() {
-    Image(painterResource(R.drawable.brand_logo), "لوگوی قدیر پرداخت", Modifier.size(42.dp))
+    Image(painterResource(R.drawable.partner_mark), "لوگوی قدیر پرداخت", Modifier.size(42.dp))
 }
 
 @Composable
@@ -214,7 +214,7 @@ internal fun DesignOfferHero(title:String,body:String,button:String?=null,showIc
             Text(title,color=Color.White,fontSize=20.sp,lineHeight=33.sp,fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
             Text(body,color=Color.White,fontSize=13.sp,lineHeight=22.sp,textAlign=TextAlign.Center)
             if(button!=null)Button(onClick=onClick,shape=RoundedCornerShape(16.dp),
-                colors=ButtonDefaults.buttonColors(containerColor=Orange,contentColor=Navy)) {
+                colors=ButtonDefaults.buttonColors(containerColor=Orange,contentColor=MaterialTheme.colorScheme.onPrimary)) {
                 Text(button,fontWeight=FontWeight.Bold)
             }
         }

@@ -30,7 +30,7 @@ internal fun ProfileShortcut(
     subtitle: String? = null,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(if (subtitle == null) 50 else 24)
+    val shape = RoundedCornerShape(24.dp)
     val tint = androidx.compose.ui.graphics.lerp(AppSurface, accent, if (AppAppearance.dark) .19f else .09f)
     Surface(onClick = onClick, modifier = modifier, shape = shape, color = tint,
         border = BorderStroke(1.dp, accent.copy(alpha = .22f)), shadowElevation = 2.dp) {

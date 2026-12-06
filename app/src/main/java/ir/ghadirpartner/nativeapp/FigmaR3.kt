@@ -1,5 +1,6 @@
 package ir.ghadirpartner.nativeapp
 
+import androidx.compose.material.icons.filled.Menu
 import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -48,8 +49,11 @@ internal fun PortalGlassHeader(title: String?, onMenu: () -> Unit) {
         if (title == null) {
             androidx.compose.foundation.Image(
                 androidx.compose.ui.res.painterResource(R.drawable.partner_mark), "قدیر پرداخت",
-                Modifier.size(56.dp).clickable(onClickLabel = "باز کردن منو", onClick = onMenu)
+                Modifier.size(56.dp)
             )
+            IconButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) {
+                Icon(androidx.compose.material.icons.Icons.Default.Menu, "باز کردن منو", tint = Ink)
+            }
         } else {
             Text(title, color = Ink, fontWeight = FontWeight.Bold)
             TextButton(onClick = onMenu, modifier = Modifier.align(Alignment.CenterStart)) { Text("☰", color = Ink) }

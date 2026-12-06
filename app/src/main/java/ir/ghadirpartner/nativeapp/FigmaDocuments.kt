@@ -35,6 +35,9 @@ internal fun IssuedInvoices(api: ApiClient) {
         error=""
         try { invoices=(api.request("GET","/api/issued-invoices",null) as JSONArray).objects() }
         catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+        catch(failure:ApiException){
+            error=if(failure.status==404) "سرویس فاکتورهای صادرشده در دسترس نیست." else failure.message
+        }
         catch(failure:Exception){error=failure.message ?: "دریافت فاکتورها ناموفق بود"}
         finally {busy=false}
     }
