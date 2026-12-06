@@ -208,7 +208,7 @@ internal fun DesignOrderCard(order:JSONObject,latest:Boolean=false,onClick:()->U
 internal fun DesignOfferHero(title:String,body:String,button:String?=null,showIcon:Boolean=false,onClick:()->Unit={}) {
     Box(Modifier.fillMaxWidth().heightIn(min=190.dp).clip(RoundedCornerShape(24.dp))) {
         Image(painterResource(R.drawable.blue_offer),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Color(0xFF0A1424).copy(alpha=.45f)))
+        Box(Modifier.matchParentSize().background(Color(0xFF0A1424).copy(alpha=.14f)))
         Column(Modifier.align(Alignment.Center).padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,
             verticalArrangement=Arrangement.spacedBy(10.dp)) {
             if(showIcon)DesignGlyph(R.drawable.design_gift,null,Modifier.size(28.dp))

@@ -44,7 +44,7 @@ fun SplashScreen() {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
-                painter = painterResource(R.drawable.brand_logo),
+                painter = painterResource(R.drawable.partner_mark),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(126.dp).clip(RoundedCornerShape(34.dp))

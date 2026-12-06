@@ -513,6 +513,7 @@ class DesignFlowTest {
             scenario.onActivity { activity ->
                 activity.setContent { GhadirTheme { PortalApp(ApiClient(activity, client()), me, {}) } }
             }
+            waitText("سلام، علی رضایی");shot("design-home-day.png")
             listOf(
                 "حساب کاربری" to "مدیریت حساب کاربری",
                 "تنظیمات" to "امنیت حساب",
@@ -521,6 +522,7 @@ class DesignFlowTest {
             ).forEach { (entry, content) ->
                 waitText("سلام، علی رضایی")
                 compose.onNodeWithContentDescription("باز کردن منو").performClick()
+                compose.waitForIdle();shot("design-drawer.png")
                 compose.onNodeWithText(entry).performClick()
                 showText(content)
                 compose.onNodeWithContentDescription("بازگشت").performClick()

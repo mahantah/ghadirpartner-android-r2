@@ -230,7 +230,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     ModalNavigationDrawer(drawerState=drawer, gesturesEnabled=false, drawerContent={
         ModalDrawerSheet(Modifier.widthIn(max=340.dp), drawerContainerColor=AppBackground, drawerShape=RoundedCornerShape(topEnd=36.dp,bottomEnd=36.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
-                TextButton(onClick={AppAppearance.toggle(context)}) { Text(if(AppAppearance.dark)"☀ حالت روز" else "☾ حالت شب") }
+                NeoThemeSwitch { AppAppearance.toggle(context) }
                 NotificationBell(inbox.unread, {menuOpen=false;inboxOrigin=screen;selectTab("inbox");appScope.launch {inbox.refresh()}})
                 IconButton(onClick={menuOpen=false}) {Icon(Icons.Default.Close,"بستن منو")}
             }
