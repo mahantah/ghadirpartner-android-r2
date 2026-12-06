@@ -207,7 +207,7 @@ internal fun DesignOrderCard(order:JSONObject,latest:Boolean=false,onClick:()->U
 @Composable
 internal fun DesignOfferHero(title:String,body:String,button:String?=null,showIcon:Boolean=false,onClick:()->Unit={}) {
     Box(Modifier.fillMaxWidth().heightIn(min=190.dp).clip(RoundedCornerShape(24.dp))) {
-        Image(painterResource(R.drawable.blue_offer),null,Modifier.matchParentSize(),contentScale=ContentScale.Crop)
+        Image(painterResource(R.drawable.blue_offer),null,Modifier.matchParentSize(),contentScale=ContentScale.FillBounds)
         Box(Modifier.matchParentSize().background(Color(0xFF0A1424).copy(alpha=.14f)))
         Column(Modifier.align(Alignment.Center).padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally,
             verticalArrangement=Arrangement.spacedBy(10.dp)) {

@@ -248,7 +248,7 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
         }
         }
     }
-    IconButton(onClick={AppAppearance.toggle(context)}, modifier=Modifier.align(Alignment.TopEnd).padding(16.dp)) {
+    IconButton(onClick={AppAppearance.toggle(context)}, modifier=Modifier.align(Alignment.TopStart).padding(16.dp)) {
         Text(if(AppAppearance.dark) "☀" else "☾", color=Ink, fontSize=28.sp)
     }
 }
