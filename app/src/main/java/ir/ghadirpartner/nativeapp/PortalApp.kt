@@ -163,7 +163,8 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     }
     var checkoutTitle by remember {mutableStateOf("ثبت سفارش")}
     var checkoutBackRequest by rememberSaveable {mutableIntStateOf(0)}
-    var profileTitle by remember {mutableStateOf("پروفایل")}
+    var accountSection by rememberSaveable { mutableStateOf("profile") }
+    var profileTitle by remember {mutableStateOf("حساب کاربری")}
     var profileBackRequest by rememberSaveable {mutableIntStateOf(0)}
     var cancelView by remember {mutableStateOf(false)}
     var orderBackRequest by remember {mutableIntStateOf(0)}
@@ -177,7 +178,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                 else checkoutBackRequest++
             }
             "new" -> if (checkoutTitle != "ثبت سفارش") checkoutBackRequest++ else {parkActiveCheckout();screen="home"}
-            "profile" -> if (profileTitle != "پروفایل") profileBackRequest++ else screen="home"
+            "profile","settings","contact","wallet" -> if (accountSection != screen) profileBackRequest++ else screen="home"
             "inbox" -> screen=inboxOrigin
             "catalog" -> screen=catalogOrigin
             "order-detail" -> if(cancelView) orderBackRequest++ else screen=orderOrigin
@@ -221,7 +222,6 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     }
     val navScreen=when(screen){"serials","serial-detail","order-detail","success","revision"->"orders";"documents"->"orders";"proforma","addresses","summary"->"profile";"inbox","offers"->"home";else->screen}
     var menuOpen by rememberSaveable { mutableStateOf(false) }
-    var profileEntry by rememberSaveable { mutableStateOf("profile") }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     LaunchedEffect(menuOpen) { if(menuOpen) drawer.open() else drawer.close() }
     val keyboardVisible=WindowInsets.ime.getBottom(LocalDensity.current)>0
@@ -241,7 +241,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
             Text(if(access.isBlank()||access=="manager") "مدیر نمایندگی" else DelegateAccess.label(access),color=Muted)
             } }
             listOf("profile" to "حساب کاربری","settings" to "تنظیمات","contact" to "تماس با ما").forEach { (entry,label) ->
-                ProfileShortcut(label, when(entry) {"settings" -> Icons.Default.Settings; "contact" -> Icons.Default.HeadsetMic; else -> Icons.Default.PersonOutline}, Orange, Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp)) { menuOpen=false;profileEntry=entry;selectTab("profile") }
+                ProfileShortcut(label, when(entry) {"settings" -> Icons.Default.Settings; "contact" -> Icons.Default.HeadsetMic; else -> Icons.Default.PersonOutline}, Orange, Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp)) { menuOpen=false;accountSection=entry;selectTab(entry) }
             }
             Spacer(Modifier.weight(1f))
             ProfileShortcut("خروج از حساب", Icons.AutoMirrored.Filled.Logout, Danger, Modifier.fillMaxWidth().padding(10.dp)) {menuOpen=false;java.io.File(context.cacheDir,"checkout-state").deleteRecursively();onLogout()}
@@ -254,8 +254,8 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     ))) { Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            val backScreen=baseScreen in setOf("profile","inbox","documents","proforma","success","addresses","serials","serial-detail","revision") || (baseScreen=="orders"&&ordersFromProfile) || (baseScreen=="offers"&&selectedOffer!=null) || (baseScreen=="new"&&checkoutTitle!="ثبت سفارش")
-            val title=if(baseScreen=="serial-detail")"سریال دستگاه‌ها" else if(baseScreen=="profile")profileTitle else if(baseScreen=="revision"&&checkoutTitle=="ثبت سفارش")"اصلاح سفارش" else if(baseScreen in setOf("new","revision"))checkoutTitle else if(baseScreen=="offers"&&selectedOffer!=null)"جزئیات آفر" else titles[baseScreen]?:"قدیر پارتنر"
+            val backScreen=baseScreen in setOf("profile","settings","contact","wallet","inbox","documents","proforma","success","addresses","serials","serial-detail","revision") || (baseScreen=="orders"&&ordersFromProfile) || (baseScreen=="offers"&&selectedOffer!=null) || (baseScreen=="new"&&checkoutTitle!="ثبت سفارش")
+            val title=if(baseScreen=="serial-detail")"سریال دستگاه‌ها" else if(baseScreen in setOf("profile","settings","contact","wallet"))profileTitle else if(baseScreen=="revision"&&checkoutTitle=="ثبت سفارش")"اصلاح سفارش" else if(baseScreen in setOf("new","revision"))checkoutTitle else if(baseScreen=="offers"&&selectedOffer!=null)"جزئیات آفر" else titles[baseScreen]?:"قدیر پارتنر"
             if(backScreen) PortalBackHeader(if(title=="نحوه تسویه") "تسویه حساب" else title) {
                 goBack()
             } else PortalGlassHeader(title.takeUnless { baseScreen == "home" }) { if (!checkoutBusy && !profileBusy) menuOpen = true }
@@ -274,7 +274,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                 when (target) {
                     "home" -> PortalHome(
                         api,
-                        navigate = { selectedOffer=null; if(it=="wallet"){profileEntry="wallet";screen="profile"} else { if(it=="serials")serialsOrigin="home";if(it=="offers")offersOrigin="home";navigate(it) } },
+                        navigate = { selectedOffer=null; if(it=="wallet"){accountSection="wallet";screen="wallet"} else { if(it=="serials")serialsOrigin="home";if(it=="offers")offersOrigin="home";navigate(it) } },
                         customerName = customerName, accountKey=me.s("username"),
                         openOrder = { orderOrigin=screen; selectedOrder = it; screen = "order-detail" },
                         openOffer = {offersOrigin=screen;selectedOffer=it;screen="offers"}
@@ -349,7 +349,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                         }
                     }
                     "serial-detail" -> selectedOrder?.let {order->PortalSerials(api,order){screen=serialDetailOrigin}}
-                    else -> PortalProfile(
+                    "profile","settings","contact","wallet" -> PortalProfile(
                         api = api,
                         me = currentMe,
                         onUpdated = { result ->
@@ -370,8 +370,9 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                             if(it=="inbox") inboxOrigin="profile"
                             screen=it
                         },
-                        entry=profileEntry,onSectionChanged={profileTitle=it},onBusyChanged={profileBusy=it},backRequest=profileBackRequest
+                        entry=target,view=accountSection,onViewChanged={accountSection=it},onSectionChanged={profileTitle=it},onBusyChanged={profileBusy=it},backRequest=profileBackRequest
                     )
+                    else -> Unit
                 }
                 }
             }
@@ -1619,16 +1620,15 @@ internal fun catalogPriceRows(group:String):List<Pair<String,String>> = when(gro
 }
 
 @Composable
-private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onUpdated:(JSONObject)->Unit,onPhotoUpdated:(String)->Unit,onLogout:()->Unit,onProforma:()->Unit,onNavigate:(String)->Unit,onSectionChanged:(String)->Unit={},onBusyChanged:(Boolean)->Unit={},backRequest:Int=0) {
+private fun PortalProfile(entry:String,view:String,onViewChanged:(String)->Unit,api:ApiClient,me:JSONObject,onUpdated:(JSONObject)->Unit,onPhotoUpdated:(String)->Unit,onLogout:()->Unit,onProforma:()->Unit,onNavigate:(String)->Unit,onSectionChanged:(String)->Unit={},onBusyChanged:(Boolean)->Unit={},backRequest:Int=0) {
     val initial=me.obj("customer")
     val scope=rememberCoroutineScope()
     val context=LocalContext.current
-    var view by rememberSaveable(entry) {mutableStateOf(entry)}
     var detailOrigin by rememberSaveable {mutableStateOf("profile")}
     var photoOrigin by rememberSaveable {mutableStateOf("profile")}
     fun openProfileDetail(destination: String) {
         if (destination == "photo") photoOrigin = view else detailOrigin = view
-        view = destination
+        onViewChanged(destination)
     }
     val accountAccess = me.s("portal_access_level")
     val roleLabel = if (accountAccess.isBlank() || accountAccess == "manager") "مدیر نمایندگی" else DelegateAccess.label(accountAccess)
@@ -1646,14 +1646,14 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
     val photoKey="photo_uri:"+me.s("username")
     val prefs=remember(context){context.getSharedPreferences("ghadir_profile",android.content.Context.MODE_PRIVATE)}
     var photoUri by remember(me.s("username")){mutableStateOf(prefs.getString(photoKey,"")?:"")}
-    fun savePhoto(uri:String){photoUri=uri;prefs.edit().putString(photoKey,uri).apply();onPhotoUpdated(uri);view=photoOrigin}
+    fun savePhoto(uri:String){photoUri=uri;prefs.edit().putString(photoKey,uri).apply();onPhotoUpdated(uri);onViewChanged(photoOrigin)}
     fun parentView()=when(view){"edit","bank"->detailOrigin;"photo","deleted"->photoOrigin;"password"->"security";"security"->"settings";"users"->detailOrigin;else->"profile"}
     LaunchedEffect(view){onSectionChanged(when(view){
         "security"->"امنیت و حریم خصوصی";"settings"->"تنظیمات";"password"->"تغییر رمز ورود";"users"->"دسترسی کاربران";"wallet"->"کیف پول و اعتبار";"contact"->"تماس با ما"
-        "edit"->"اطلاعات شخصی";"bank"->"اطلاعات بانکی (شبا)";"photo"->"تصویر پروفایل";"deleted"->"تصویر پروفایل";else->"پروفایل"})}
-    var handledBackRequest by rememberSaveable {mutableIntStateOf(backRequest)}
-    LaunchedEffect(backRequest){if(backRequest!=handledBackRequest&&!saving)view=parentView();handledBackRequest=backRequest}
-    BackHandler(view!="profile"){if(!saving)view=parentView()}
+        "edit"->"اطلاعات شخصی";"bank"->"اطلاعات بانکی (شبا)";"photo"->"تصویر پروفایل";"deleted"->"تصویر پروفایل";else->"حساب کاربری"})}
+    var handledBackRequest by remember {mutableIntStateOf(backRequest)}
+    LaunchedEffect(backRequest){if(backRequest!=handledBackRequest&&!saving)onViewChanged(parentView());handledBackRequest=backRequest}
+    BackHandler(view!=entry){if(!saving)onViewChanged(parentView())}
     val isOverview = view == "profile"
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -1668,15 +1668,15 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
             if(saved.isNotBlank()&&view in setOf("profile","settings"))item {DesignNotice(saved)}
             when(view) {
                 "settings"->{
-                    item {ProfileShortcut("امنیت حساب",Icons.Default.Lock,Orange,Modifier.fillMaxWidth(),"قفل بیومتریک و تغییر رمز ورود") {view="security"}}
+                    item {ProfileShortcut("امنیت حساب",Icons.Default.Lock,Orange,Modifier.fillMaxWidth(),"قفل بیومتریک و تغییر رمز ورود") {onViewChanged("security")}}
                     if (accountAccess.isBlank() || accountAccess == "manager") item {ProfileShortcut("دسترسی کاربران",Icons.Default.Groups,Orange,Modifier.fillMaxWidth(),"ایجاد و تغییر دسترسی کاربران") {openProfileDetail("users")}}
                 }
                 "security"->{
-                    item {GhadirButton("تغییر رمز ورود",{view="password"},secondary=true)}
+                    item {GhadirButton("تغییر رمز ورود",{onViewChanged("password")},secondary=true)}
                     item {BiometricPreference(me.s("username"))}
                     item {Text("نسخه "+BuildConfig.VERSION_NAME,color=Muted,fontSize=12.sp)}
                 }
-                "password"->{item {AccountPasswordForm(api,me.s("username"),onChanged={saved="رمز ورود با موفقیت تغییر کرد.";view="settings"},onBusyChanged={saving=it})}}
+                "password"->{item {AccountPasswordForm(api,me.s("username"),onChanged={saved="رمز ورود با موفقیت تغییر کرد.";onViewChanged("settings")},onBusyChanged={saving=it})}}
                 "users"-> item { AccountUsersForm(api, onBusyChanged={saving=it}) }
                 "wallet" -> item { CustomerWallet(api, onEditBank={openProfileDetail("bank")}) }
                 "contact" -> { item { SupportMessengerActions() }; item { PortalPrivacyLink() } }
@@ -1705,7 +1705,7 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
                                 val body=JSONObject().put("name",name.trim()).put("company",company.trim()).put("province",initial.s("province"))
                                     .put("city",initial.s("city")).put("address",initial.s("address")).put("postal_code",postalCode).put("alternate_mobile",alternate)
                                 val result=api.post("/api/profile/update",body) as JSONObject
-                                onUpdated(result);view=detailOrigin;saved="اطلاعات پروفایل با موفقیت به‌روزرسانی شد."
+                                onUpdated(result);onViewChanged(detailOrigin);saved="اطلاعات پروفایل با موفقیت به‌روزرسانی شد."
                             }catch(e:kotlinx.coroutines.CancellationException){throw e}
                             catch(e:Exception){error=e.message?:"ذخیره پروفایل ناموفق بود"}finally{saving=false}
                         }
@@ -1719,9 +1719,9 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
                     item {DesignNotice("انتخاب تصویر\n\nاز دوربین یا گالری عکس انتخاب کنید. در صورت حذف، لوگوی اصلی شرکت نمایش داده می‌شود.")}
                     item {ImageUploadButton { uris -> uris.firstOrNull()?.let {savePhoto(it.toString())} }}
                     item {GhadirButton("حذف عکس و بازگشت به لوگو",{
-                        photoUri="";prefs.edit().remove(photoKey).apply();onPhotoUpdated("");view="deleted"
+                        photoUri="";prefs.edit().remove(photoKey).apply();onPhotoUpdated("");onViewChanged("deleted")
                     },secondary=true,enabled=photoUri.isNotBlank())}
-                    item {GhadirButton("انصراف",{view=photoOrigin},secondary=true)}
+                    item {GhadirButton("انصراف",{onViewChanged(photoOrigin)},secondary=true)}
                 }
                 "deleted"->{
                     item {GlassSurface {Column(Modifier.fillMaxWidth().padding(40.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(20.dp)){
@@ -1733,8 +1733,8 @@ private fun PortalProfile(entry:String="profile",api:ApiClient,me:JSONObject,onU
                             Text("تصویر پیش‌فرض حساب، لوگوی شرکت خواهد بود.",color=Ink,fontSize=12.sp)
                         }
                     }}
-                    item {GhadirButton("انتخاب عکس جدید",{view="photo"},secondary=true)}
-                    item {GhadirButton("بازگشت به پروفایل",{view=photoOrigin},secondary=true)}
+                    item {GhadirButton("انتخاب عکس جدید",{onViewChanged("photo")},secondary=true)}
+                    item {GhadirButton("بازگشت به پروفایل",{onViewChanged(photoOrigin)},secondary=true)}
                 }
                 else->{
                     val blue = Color(0xFF1769CC)

@@ -508,6 +508,26 @@ class DesignFlowTest {
             assertEquals("serial_51_200",item.s("price_key"))
         }
     }
+    @Test fun drawerOpensSelectedDestinationAfterProfileVisit() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent { GhadirTheme { PortalApp(ApiClient(activity, client()), me, {}) } }
+            }
+            listOf(
+                "حساب کاربری" to "مدیریت حساب کاربری",
+                "تنظیمات" to "امنیت حساب",
+                "تماس با ما" to "شماره پشتیبانی",
+                "تنظیمات" to "امنیت حساب",
+            ).forEach { (entry, content) ->
+                waitText("سلام، علی رضایی")
+                compose.onNodeWithContentDescription("باز کردن منو").performClick()
+                compose.onNodeWithText(entry).performClick()
+                showText(content)
+                compose.onNodeWithContentDescription("بازگشت").performClick()
+            }
+        }
+    }
+
     @Test fun profileServicesAndSettingsHaveNoDuplicateActions() {
         ActivityScenario.launch(MainActivity::class.java).use {scenario->
             scenario.onActivity {a->a.setContent {GhadirTheme {CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){PortalApp(ApiClient(a,client()),me,{})}}}}
