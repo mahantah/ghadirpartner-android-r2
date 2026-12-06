@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -90,6 +91,36 @@ internal fun NeoThemeSwitch(onToggle:()->Unit) {
                     .background(if(AppAppearance.dark==dark)AppSurface else Color.Transparent)) {
                 Text(symbol,color=Ink,fontSize=24.sp)
             }
+        }
+    }
+}
+
+/** Keep dashboard titles and balances visible within equal-height cards. */
+@Composable
+internal fun NeoDashboardTile(
+    title:String,
+    icon:androidx.compose.ui.graphics.vector.ImageVector,
+    accent:Color,
+    modifier:Modifier=Modifier,
+    subtitle:String?=null,
+    onClick:()->Unit,
+) {
+    androidx.compose.material3.Surface(onClick=onClick,modifier=modifier,
+        shape=RoundedCornerShape(28.dp),color=AppSurface,
+        border=androidx.compose.foundation.BorderStroke(1.dp,ApprovedPalette.border),shadowElevation=5.dp) {
+        Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.Center,
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                SharpPortalIcon(icon,accent,Modifier.size(28.dp))
+                Text(title,color=Ink,fontSize=12.sp,fontWeight=FontWeight.Bold,maxLines=1,
+                    modifier=Modifier.weight(1f),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowForward,null,
+                    tint=accent,modifier=Modifier.size(16.dp))
+            }
+            if(subtitle!=null)Text(subtitle,color=Muted,fontSize=10.sp,maxLines=1,
+                modifier=Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
