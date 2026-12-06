@@ -65,7 +65,7 @@ internal fun DesignField(
             modifier=Modifier.fillMaxWidth().heightIn(min=fieldHeight).semantics { contentDescription=label },
             decorationBox={inner ->
                 Row(Modifier.fillMaxWidth().heightIn(min=fieldHeight).then(if(pill)Modifier.shadow(5.dp,fieldShape) else Modifier).clip(fieldShape)
-                    .background(if (pill) AppSurface else AppSurface)
+                    .background(AppSurface)
                     .border(1.dp,if (fieldError.isBlank()) Border else Danger,fieldShape)
                     .padding(horizontal=14.dp,vertical=if (compact) 7.dp else 12.dp), verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -189,7 +189,7 @@ internal fun orderItemsDescription(order:JSONObject):String = order.arr("items")
 @Composable
 internal fun DesignOrderCard(order:JSONObject,latest:Boolean=false,onClick:()->Unit) {
     GlassSurface(shape=RoundedCornerShape(24.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().then(if(latest)Modifier.clickable(onClick=onClick) else Modifier).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             if(latest)Text("آخرین سفارش",color=Muted,fontSize=12.sp)
             if(latest)Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Text(faDigits(order.s("number")),color=Ink,fontSize=18.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
@@ -199,7 +199,7 @@ internal fun DesignOrderCard(order:JSONObject,latest:Boolean=false,onClick:()->U
                 Text(faDigits(order.s("number")),color=Ink,fontSize=18.sp,fontWeight=FontWeight.Bold)
             }
             Text(orderItemsDescription(order)+" • "+formatDateFa(order.s("created_at")),color=Muted,fontSize=14.sp,lineHeight=23.sp)
-            GhadirButton(if(latest)"پیگیری سفارش" else "جزئیات سفارش",onClick,secondary=true)
+            if(!latest)GhadirButton("جزئیات سفارش",onClick,secondary=true)
         }
     }
 }

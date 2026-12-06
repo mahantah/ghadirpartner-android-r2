@@ -38,7 +38,7 @@ internal fun ProfileShortcut(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SharpPortalIcon(icon, accent)
             Column(Modifier.weight(1f)) {
-                Text(title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines=1, overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (subtitle != null) Text(subtitle, color = Ink, fontSize = 11.sp)
             }
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = if (AppAppearance.dark) Ink else accent,

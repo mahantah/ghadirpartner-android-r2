@@ -511,7 +511,7 @@ class DesignFlowTest {
     @Test fun drawerOpensSelectedDestinationAfterProfileVisit() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                activity.setContent { GhadirTheme { PortalApp(ApiClient(activity, client()), me, {}) } }
+                activity.setContent { GhadirTheme { CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) { PortalApp(ApiClient(activity, client()), me, {}) } } }
             }
             waitText("سلام، علی رضایی");shot("design-home-day.png")
             listOf(

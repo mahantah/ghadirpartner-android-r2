@@ -529,16 +529,16 @@ private fun PortalHome(api: ApiClient, customerName: String, navigate: (String) 
             Text("خلاصه حساب شما",color=Muted,fontSize=14.sp,lineHeight=23.sp)
         }}
         item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            ProfileShortcut("کیف پول",Icons.Default.AccountBalanceWallet,Orange,Modifier.weight(1f).height(90.dp),balance?.let { formatMoney(it)+" تومان" } ?: "مشاهده کیف پول") {navigate("wallet")}
-            ProfileShortcut("طرح‌های من",Icons.Default.LocalOffer,ApprovedPalette.complement,Modifier.weight(1f).height(90.dp)) {navigate("offers")}
+            ProfileShortcut("کیف پول",Icons.Default.AccountBalanceWallet,Orange,Modifier.weight(1f).height(76.dp),balance?.let { formatMoney(it)+" تومان" } ?: "مشاهده کیف پول") {navigate("wallet")}
+            ProfileShortcut("طرح‌های من",Icons.Default.LocalOffer,ApprovedPalette.complement,Modifier.weight(1f).height(76.dp)) {navigate("offers")}
         } }
         item {DesignOfferHero(featured?.s("title")?:"طرح‌ها و آفرهای قدیر پارتنر",
             featured?.s("description")?.ifBlank {"شرایط و مدل‌های مشمول را ببینید."}
                 ?:"پیشنهادهای مجاز حساب شما در بخش آفرها نمایش داده می‌شوند.",
             "مشاهده آفر") {if(featured!=null)openOffer(featured.i("id")) else navigate("offers")}}
         item { Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-            ProfileShortcut("سریال‌های من",Icons.Default.QrCode2,Orange,Modifier.weight(1f).height(90.dp)) {navigate("serials")}
-            ProfileShortcut("فاکتورهای من",Icons.AutoMirrored.Filled.ReceiptLong,Orange,Modifier.weight(1f).height(90.dp)) {navigate("documents")}
+            ProfileShortcut("سریال‌های من",Icons.Default.QrCode2,Orange,Modifier.weight(1f).height(76.dp)) {navigate("serials")}
+            ProfileShortcut("فاکتورهای من",Icons.AutoMirrored.Filled.ReceiptLong,Orange,Modifier.weight(1f).height(76.dp)) {navigate("documents")}
         } }
         if (ordersLoaded) {
             if (orders.isEmpty()) item {

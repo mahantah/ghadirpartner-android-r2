@@ -160,8 +160,8 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         if (view == "login") {
-            Image(painterResource(R.drawable.partner_mark), "قدیر پرداخت", Modifier.size(88.dp))
-            Text("قدیر پارتنر", color=Ink, fontWeight=FontWeight.Bold, fontSize=30.sp)
+            Image(painterResource(R.drawable.partner_mark), "قدیر پرداخت", Modifier.size(76.dp))
+            Text("قدیر پارتنر", color=Ink, fontWeight=FontWeight.Bold, fontSize=28.sp)
             Text("به حساب خود وارد شوید", color=Muted, fontSize=15.sp)
             Spacer(Modifier.height(12.dp))
         } else Surface(color=AppSurface.copy(alpha=.94f)) {
@@ -171,7 +171,7 @@ fun LoginScreen(api:ApiClient,onLoggedIn:(JSONObject)->Unit) {
         }
         Surface(modifier=Modifier.padding(horizontal=16.dp).widthIn(max=360.dp).fillMaxWidth(),shape=RoundedCornerShape(40.dp), shadowElevation=8.dp,
             color=ApprovedPalette.surface.copy(alpha=.8f),border=androidx.compose.foundation.BorderStroke(1.dp,ApprovedPalette.border)) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=20.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             when(view) {
                 "otp"->{
                     LoginStepHeader("کد تأیید را وارد کنید", "کد ارسال‌شده به شماره "+faDigits(identity), Icons.Outlined.MarkEmailRead)
@@ -335,11 +335,11 @@ private fun LoginFormHeading(title: String) {
 private fun WebLoginButton(
     text: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     secondary: Boolean = false,
     icon: ImageVector? = null,
     tone: Color = Color.Unspecified,
-    modifier: Modifier = Modifier,
 ) {
     val neutral = if (AppAppearance.dark) AppSecondary else Color(0xFFEDF2F7)
     val tinted = if (tone == Color.Unspecified) neutral else androidx.compose.ui.graphics.lerp(neutral, tone, .16f)

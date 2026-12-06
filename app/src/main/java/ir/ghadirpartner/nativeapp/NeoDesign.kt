@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -26,11 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Paint the reference's curved light surfaces without intercepting form gestures. */
-internal fun Modifier.neoBackdrop(): Modifier = composed {
+internal fun Modifier.neoBackdrop(): Modifier {
     val base = AppBackground
     val blue = ApprovedPalette.highlight
     val accent = ApprovedPalette.complement
-    background(base).drawBehind {
+    return background(base).drawBehind {
         drawCircle(Brush.radialGradient(listOf(blue, base), center=Offset.Zero, radius=size.width*.7f),
             radius=size.width*.42f, center=Offset.Zero)
         drawCircle(Brush.radialGradient(listOf(accent.copy(alpha=.24f), base),
