@@ -187,6 +187,7 @@ class DesignFlowTest {
             "/api/native/credit"->"""{"configured":true,"available":30000000,"limit":100000000,"outstanding":70000000,"reserved":0,"wallet":{"balance":12500000,"available":10500000,"reserved":2000000,"transactions":[{"source":"irankish_credit","amount":5000000,"at":"2026-11-18"},{"source":"order_purchase","amount":-2500000,"number":"GHP-FIXTURE","at":"2026-11-17"}]}}"""
             "/api/wallet/irankish"->"""{"enabled":true}"""
             "/api/native/login-otp/request"->"{\"ok\":true,\"retry_after\":60}"
+            "/api/order-intake"->"{\"enabled\":true,\"prices_current\":true}"
             "/api/native/login-otp/confirm"->"{\"ok\":true}"
             else->throw AssertionError("Unexpected test request: ${request.method} $path")
         }
@@ -508,6 +509,24 @@ class DesignFlowTest {
             assertEquals("serial_51_200",item.s("price_key"))
         }
     }
+    /** The invoice shortcut uses the account-owned orders endpoint and has a separate list. */
+    @Test fun invoicesOpenWithoutAnIssuedFilesEndpoint() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity -> activity.setContent { GhadirTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    PortalApp(ApiClient(activity,client()),me,{})
+                }
+            } } }
+            waitText("سلام، علی رضایی")
+            compose.onNodeWithText("فاکتورهای من").performScrollTo().performClick()
+            waitText("جستجوی فاکتور")
+            showText("مشاهده فاکتور")
+            compose.onNodeWithText("مشاهده فاکتور").performClick()
+            showText("دانلود PDF فاکتور")
+            compose.onNodeWithText("دانلود PDF فاکتور").assertExists()
+        }
+    }
+
     @Test fun drawerOpensSelectedDestinationAfterProfileVisit() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

@@ -87,7 +87,7 @@ internal fun NeoThemeSwitch(onToggle:()->Unit) {
     Row(Modifier.clip(RoundedCornerShape(50)).background(AppSecondary).padding(2.dp)) {
         listOf(false to "☀", true to "☾").forEach { (dark,symbol) ->
             androidx.compose.material3.IconButton(onClick={if(AppAppearance.dark!=dark)onToggle()},
-                modifier=Modifier.size(42.dp).clip(RoundedCornerShape(50))
+                modifier=Modifier.size(34.dp).clip(RoundedCornerShape(50))
                     .background(if(AppAppearance.dark==dark)AppSurface else Color.Transparent)) {
                 Text(symbol,color=Ink,fontSize=24.sp)
             }
@@ -106,7 +106,7 @@ internal fun NeoDashboardTile(
     onClick:()->Unit,
 ) {
     androidx.compose.material3.Surface(onClick=onClick,modifier=modifier,
-        shape=RoundedCornerShape(28.dp),color=AppSurface,
+        shape=RoundedCornerShape(28.dp),color=androidx.compose.ui.graphics.lerp(AppSurface,ApprovedPalette.complement,.07f),
         border=androidx.compose.foundation.BorderStroke(1.dp,ApprovedPalette.border),shadowElevation=5.dp) {
         Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.Center,
             horizontalAlignment=Alignment.CenterHorizontally) {

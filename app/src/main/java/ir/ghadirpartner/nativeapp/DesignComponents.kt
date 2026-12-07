@@ -65,7 +65,7 @@ internal fun DesignField(
             modifier=Modifier.fillMaxWidth().heightIn(min=fieldHeight).semantics { contentDescription=label },
             decorationBox={inner ->
                 Row(Modifier.fillMaxWidth().heightIn(min=fieldHeight).then(if(pill)Modifier.shadow(5.dp,fieldShape) else Modifier).clip(fieldShape)
-                    .background(AppSurface)
+                    .background(if(pill)AppSecondary else AppSurface)
                     .border(1.dp,if (fieldError.isBlank()) Border else Danger,fieldShape)
                     .padding(horizontal=14.dp,vertical=if (compact) 7.dp else 12.dp), verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(10.dp)) {

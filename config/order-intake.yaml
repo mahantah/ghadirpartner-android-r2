@@ -1,0 +1,4 @@
+time_zone: Asia/Tehran
+opening_hour: 9
+closing_hour: 18
+refresh_ms: 20000

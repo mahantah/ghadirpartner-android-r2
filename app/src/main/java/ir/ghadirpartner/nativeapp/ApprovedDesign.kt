@@ -212,9 +212,9 @@ internal fun ApprovedWalletBalance(wallet: JSONObject) {
                     Text("قدیر پارتنر", color = Color.White, fontWeight = FontWeight.Bold)
                     Text("موجودی کیف پول", color = Color.White.copy(alpha = .8f), fontSize = 12.sp)
                 }
-                PaymentArtwork(R.drawable.payment_ref_hero, Modifier.size(72.dp, 51.dp))
+                Icon(Icons.Outlined.AccountBalanceWallet, "کیف پول", Modifier.size(42.dp), tint=ApprovedPalette.highlight)
             }
-            Text(formatMoney(wallet.l("balance")) + " تومان", color = Color.White,
+            Text(formatMoney(wallet.l("balance")) + " تومان", color = ApprovedPalette.highlight,
                 fontSize = 26.sp, fontWeight = FontWeight.Bold)
             HorizontalDivider(color = ApprovedPalette.accent.copy(alpha = .7f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

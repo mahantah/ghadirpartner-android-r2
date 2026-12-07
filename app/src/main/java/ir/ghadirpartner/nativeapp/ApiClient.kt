@@ -375,14 +375,14 @@ class ApiClient(private val context: Context, internalClient: OkHttpClient? = nu
         }
     }
 
-    suspend fun saveProformaPdf(order: JSONObject): String = withContext(Dispatchers.IO) {
+    suspend fun saveProformaPdf(order: JSONObject, invoice: Boolean = false): String = withContext(Dispatchers.IO) {
         val doc = PdfDocument()
         try {
             val profile = me().optJSONObject("customer") ?: JSONObject()
-            OfficialInvoice.render(doc, order, profile, context)
+            OfficialInvoice.render(doc, order, profile, context, invoice)
 
             val safe = order.optString("number").replace(Regex("[^A-Za-z0-9_-]"), "-")
-            val fileName = "proforma-${safe.ifBlank { order.optInt("id").toString() }}.pdf"
+            val fileName = "${if(invoice) "invoice" else "proforma"}-${safe.ifBlank { order.optInt("id").toString() }}.pdf"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)

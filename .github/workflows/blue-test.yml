@@ -1,7 +1,7 @@
-name: Blue reference test APK
+name: Warm accents and order controls test APK
 on:
   push:
-    branches: [test/blue-neomorphic]
+    branches: [test/warm-order-controls]
 permissions:
   contents: read
 jobs:

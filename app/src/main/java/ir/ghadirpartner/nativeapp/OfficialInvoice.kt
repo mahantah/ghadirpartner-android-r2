@@ -64,7 +64,7 @@ internal object OfficialInvoice {
         fun banner(y:Float,title:String) = box(LEFT,y,WIDTH,ROW,title,8.6f,true,true)
     }
 
-    fun render(doc: PdfDocument, order: JSONObject, customer: JSONObject, context: Context) {
+    fun render(doc: PdfDocument, order: JSONObject, customer: JSONObject, context: Context, invoice: Boolean = false) {
         val face=ResourcesCompat.getFont(context,R.font.vazirmatn) ?: Typeface.create("sans-serif",Typeface.NORMAL)
         // A measuring canvas uses exactly the same font and widths as the printed form.
         val measure=Form(Canvas(),face)
@@ -118,7 +118,7 @@ internal object OfficialInvoice {
             groups.forEachIndexed {pageIndex,indices ->
                 val page=doc.startPage(PdfDocument.PageInfo.Builder(842,595,pageIndex+1).create())
                 val f=Form(page.canvas,face)
-                f.text("پیش فاکتور فروش کالا و خدمات",211.5f,30f,400f,23f,16f,true)
+                f.text(if(invoice) "فاکتور سفارش کالا و خدمات" else "پیش فاکتور فروش کالا و خدمات",211.5f,30f,400f,23f,16f,true)
                 listOf("شماره سریال :" to value(order,"number"),"تاریخ :" to formatDateFa(order.optString("created_at")),"تاریخ اعتبار:" to (order.optString("valid_until").takeIf{it.isNotBlank()&&it!="null"}?.let{formatDateFa(it)}?:"—")).forEachIndexed {i,pair ->
                     val y=28.32f+i*ROW
                     f.box(LEFT,y,70.92f,ROW,faDigits(pair.second),8.2f)

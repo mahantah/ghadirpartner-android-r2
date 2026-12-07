@@ -86,6 +86,13 @@ if (!(unifiedOrders instanceof Map) || unifiedOrders.keySet() != (['shipping_met
     !(unifiedOrders.refund_max_amount instanceof Number) || unifiedOrders.refund_max_amount < 1 ||
     !(unifiedOrders.request_note_limit instanceof Integer) || !(unifiedOrders.request_note_limit in 1..2000)) throw new GradleException('Invalid config/unified-orders.yaml')
 
+def intakePolicy = new org.yaml.snakeyaml.Yaml().load(rootProject.file('config/order-intake.yaml').text)
+if (!(intakePolicy instanceof Map) || intakePolicy.keySet() != (['time_zone','opening_hour','closing_hour','refresh_ms'] as Set) ||
+    !java.util.TimeZone.availableIDs.contains(intakePolicy.time_zone) ||
+    !(intakePolicy.opening_hour instanceof Integer) || !(intakePolicy.closing_hour instanceof Integer) ||
+    intakePolicy.opening_hour < 0 || intakePolicy.closing_hour > 24 || intakePolicy.opening_hour >= intakePolicy.closing_hour ||
+    !(intakePolicy.refresh_ms instanceof Integer) || !(intakePolicy.refresh_ms in 1000..300000)) throw new GradleException('Invalid config/order-intake.yaml')
+
 android {
     namespace 'ir.ghadirpartner.nativeapp'
     compileSdk 36
@@ -130,6 +137,10 @@ android {
             buildConfigField 'String', key.toUpperCase(Locale.ROOT), groovy.json.JsonOutput.toJson(visualPolicy[key])
         }
         buildConfigField 'boolean', 'OFFER_POPUP_ENABLED', popupPolicy.enabled.toString()
+        buildConfigField 'String', 'INTAKE_TIME_ZONE', groovy.json.JsonOutput.toJson(intakePolicy.time_zone)
+        buildConfigField 'int', 'INTAKE_OPENING_HOUR', intakePolicy.opening_hour.toString()
+        buildConfigField 'int', 'INTAKE_CLOSING_HOUR', intakePolicy.closing_hour.toString()
+        buildConfigField 'long', 'INTAKE_REFRESH_MS', intakePolicy.refresh_ms.toString() + 'L'
         minSdk 24
         targetSdk 36
         versionCode orderPolicy.version_code

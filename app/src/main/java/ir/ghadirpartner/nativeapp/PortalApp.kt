@@ -185,7 +185,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
             "serial-detail" -> screen=serialDetailOrigin
             "serials" -> screen=serialsOrigin
             "orders" -> screen=if(ordersFromProfile) "profile" else "home"
-            "proforma" -> screen=proformaOrigin
+            "proforma","invoice" -> screen=proformaOrigin
             "documents" -> screen=documentOrigin
             "addresses", "summary" -> screen="profile"
             "offers" -> if(selectedOffer!=null) selectedOffer=null else screen=offersOrigin
@@ -220,18 +220,18 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
         "order-detail" -> orderOrigin
         else -> screen
     }
-    val navScreen=when(screen){"serials","serial-detail","order-detail","success","revision"->"orders";"documents"->"orders";"proforma","addresses","summary"->"profile";"inbox","offers"->"home";else->screen}
+    val navScreen=when(screen){"serials","serial-detail","order-detail","success","revision"->"orders";"documents","invoice"->"orders";"proforma","addresses","summary"->"profile";"inbox","offers"->"home";else->screen}
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     LaunchedEffect(menuOpen) { if(menuOpen) drawer.open() else drawer.close() }
     val keyboardVisible=WindowInsets.ime.getBottom(LocalDensity.current)>0
     val direction=LocalLayoutDirection.current
-    val titles = mapOf("documents" to "فاکتورهای من", "proforma" to "پیش‌فاکتور", "success" to "سفارش ثبت شد", "serials" to "سریال‌های من", "addresses" to "آدرس‌های من", "home" to "پیشخوان", "catalog" to "قیمت و موجودی", "new" to "ثبت سفارش", "orders" to "سفارش‌های من", "profile" to "پروفایل", "order-detail" to "جزئیات سفارش", "inbox" to "مرکز پیام", "offers" to "طرح‌ها و آفرها")
+    val titles = mapOf("documents" to "فاکتورهای من", "invoice" to "فاکتور سفارش", "proforma" to "پیش‌فاکتور", "success" to "سفارش ثبت شد", "serials" to "سریال‌های من", "addresses" to "آدرس‌های من", "home" to "پیشخوان", "catalog" to "قیمت و موجودی", "new" to "ثبت سفارش", "orders" to "سفارش‌های من", "profile" to "پروفایل", "order-detail" to "جزئیات سفارش", "inbox" to "مرکز پیام", "offers" to "طرح‌ها و آفرها")
     ModalNavigationDrawer(drawerState=drawer, gesturesEnabled=false, drawerContent={
         ModalDrawerSheet(Modifier.widthIn(max=340.dp), drawerContainerColor=AppBackground, drawerShape=RoundedCornerShape(topEnd=36.dp,bottomEnd=36.dp)) {
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+            Row(Modifier.fillMaxWidth().padding(top=20.dp, start=12.dp, end=12.dp),horizontalArrangement=Arrangement.End) {
                 NeoThemeSwitch { AppAppearance.toggle(context) }
-                NotificationBell(inbox.unread, {menuOpen=false;inboxOrigin=screen;selectTab("inbox");appScope.launch {inbox.refresh()}})
+                NotificationBell(inbox.unread, {menuOpen=false;inboxOrigin=screen;selectTab("inbox");appScope.launch {inbox.refresh()}},Modifier.size(36.dp))
                 IconButton(onClick={menuOpen=false}) {Icon(Icons.Default.Close,"بستن منو")}
             }
             NeoDrawerIdentity(customerName, if(access.isBlank()||access=="manager") "مدیر نمایندگی" else DelegateAccess.label(access))
@@ -239,7 +239,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                 ProfileShortcut(label, when(entry) {"settings" -> Icons.Default.Settings; "contact" -> Icons.Default.HeadsetMic; else -> Icons.Default.PersonOutline}, Orange, Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp)) { menuOpen=false;accountSection=entry;selectTab(entry) }
             }
             Spacer(Modifier.weight(1f))
-            ProfileShortcut("خروج از حساب", Icons.AutoMirrored.Filled.Logout, Danger, Modifier.fillMaxWidth().padding(10.dp)) {menuOpen=false;java.io.File(context.cacheDir,"checkout-state").deleteRecursively();onLogout()}
+            IconButton(onClick={menuOpen=false;java.io.File(context.cacheDir,"checkout-state").deleteRecursively();onLogout()}, modifier=Modifier.padding(horizontal=16.dp)) { Icon(Icons.AutoMirrored.Filled.Logout,"خروج از حساب", tint=Danger) }
             Text("نسخه "+BuildConfig.VERSION_NAME,Modifier.padding(16.dp))
         }
     }) {
@@ -249,7 +249,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
     ))) { Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            val backScreen=baseScreen in setOf("profile","settings","contact","wallet","inbox","documents","proforma","success","addresses","serials","serial-detail","revision") || (baseScreen=="orders"&&ordersFromProfile) || (baseScreen=="offers"&&selectedOffer!=null) || (baseScreen=="new"&&checkoutTitle!="ثبت سفارش")
+            val backScreen=baseScreen in setOf("profile","settings","contact","wallet","inbox","documents","invoice","proforma","success","addresses","serials","serial-detail","revision") || (baseScreen=="orders"&&ordersFromProfile) || (baseScreen=="offers"&&selectedOffer!=null) || (baseScreen=="new"&&checkoutTitle!="ثبت سفارش")
             val title=if(baseScreen=="serial-detail")"سریال دستگاه‌ها" else if(baseScreen in setOf("profile","settings","contact","wallet"))profileTitle else if(baseScreen=="revision"&&checkoutTitle=="ثبت سفارش")"اصلاح سفارش" else if(baseScreen in setOf("new","revision"))checkoutTitle else if(baseScreen=="offers"&&selectedOffer!=null)"جزئیات آفر" else titles[baseScreen]?:"قدیر پارتنر"
             if(backScreen) PortalBackHeader(if(title=="نحوه تسویه") "تسویه حساب" else title) {
                 goBack()
@@ -301,7 +301,8 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
                         screen = "success"
                     }
                     "serials" -> PortalOrders(api, deliveredOnly=true,onNavigate=::navigate) {serialDetailOrigin=screen;selectedOrder=it;screen="serial-detail"}
-                    "documents" -> IssuedInvoices(api)
+                    "documents" -> PortalDocuments(api,currentMe,selected=null,onOpen={ selectedOrder=it;proformaOrigin="documents";screen="invoice" },invoiceMode=true)
+                    "invoice" -> PortalDocuments(api,currentMe,selectedOrder,onOpen={},invoiceMode=true)
                     "proforma" -> PortalDocuments(api,currentMe,selectedOrder,onOpen={})
                     "success" -> selectedOrder?.let {order->
                         Column(Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
@@ -380,7 +381,7 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
         selectedOrder?.let { order ->
             PortalPageDialog(if (cancelView) "لغو سفارش" else "جزئیات سفارش", ::goBack) {
                 PortalOrderDetails(api, order, onBack = { screen = orderOrigin }, onAmendmentResolved={ ordersFromProfile=false;screen="orders" },
-                    onProforma = { proformaOrigin = "order-detail"; screen = "proforma" }, me = currentMe,
+                    onProforma = { navigate("documents") }, me = currentMe,
                     onSerials = { serialDetailOrigin = "order-detail"; screen = "serial-detail" },
                     onRevise = { selectedOrder = it; checkoutTitle = "ثبت سفارش"; screen = "revision" },
                     onOrderUpdated = { selectedOrder = it }, onSectionChanged = { cancelView = it },
@@ -405,6 +406,7 @@ internal fun offerDiscountTextNative(o: JSONObject): String {
 @Composable
 private fun PortalHome(api: ApiClient, customerName: String, navigate: (String) -> Unit, openOrder: (JSONObject) -> Unit, openOffer:(Int)->Unit={}, showReport:Boolean=false, accountKey:String="") {
     val scope = rememberCoroutineScope()
+    val intake = rememberOrderIntake(api)
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
     var orders by remember { mutableStateOf(emptyList<JSONObject>()) }
@@ -524,6 +526,7 @@ private fun PortalHome(api: ApiClient, customerName: String, navigate: (String) 
             else ErrorBanner(error){error=""}
             GhadirButton("تلاش دوباره",{refresh()})
         }
+        if(!intake.enabled) item {OrderIntakeNotice(intake)}
         item { Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
             Text("سلام، $customerName",color=Ink,fontSize=22.sp,lineHeight=36.sp,fontWeight=FontWeight.Bold)
             Text("خلاصه حساب شما",color=Muted,fontSize=14.sp,lineHeight=23.sp)
@@ -767,7 +770,7 @@ private fun PortalOrderDetails(api:ApiClient,initialOrder:JSONObject,onBack:()->
                 if(order.s("tracking_code").isNotBlank())DetailLine("کد مرسوله",faDigits(order.s("tracking_code")))
             }}}
             if (delivered && orderHasSerials(order)) item { GhadirButton("مشاهده و دریافت سریال‌ها", onSerials) }
-            item {GhadirButton("مشاهده پیش‌فاکتور",onProforma,secondary=true)}
+            item {GhadirButton("فاکتورهای من",onProforma,secondary=true)}
             if(canCancel&&!cancelSent)item {GhadirButton("درخواست لغو سفارش",{cancelView=true;error=""},secondary=true)}
             if(order.s("notes").isNotBlank())item {DesignNotice(order.s("notes"))}
             items(order.arr("history").objects().takeLast(8).reversed()) {h->ApprovedSurface {Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -853,15 +856,16 @@ private fun PortalNewOrder(
     val scope=rememberCoroutineScope()
     val listState=androidx.compose.foundation.lazy.rememberLazyListState()
     var loading by remember {mutableStateOf(true)}
+    val intake = rememberOrderIntake(api)
     var deferredDate by remember { mutableStateOf("") }
-    LaunchedEffect(api, revisionOrder) {
-        if(revisionOrder == null) {
+    LaunchedEffect(api,intake.pricesCurrent) {
+        deferredDate=""
+        if(!intake.pricesCurrent && revisionOrder==null) {
             try {
-                val window = api.request("GET","/api/order-pricing-window",null) as JSONObject
-                deferredDate = if(window.isNull("deferred_date")) "" else window.s("deferred_date")
-            } catch (cancelled:kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_:ApiException) { /* Older servers use the established checkout. */ }
-            catch (_:java.io.IOException) { /* The submission endpoint validates the current date. */ }
+                val window=api.request("GET","/api/order-pricing-window",null) as JSONObject
+                deferredDate=if(window.isNull("deferred_date")) "" else window.s("deferred_date")
+            } catch(cancelled:kotlinx.coroutines.CancellationException){throw cancelled}
+            catch(_:Exception){ /* Older hosts retain the established settlement flow. */ }
         }
     }
     var step by rememberSaveable {mutableIntStateOf(0)}
@@ -1157,8 +1161,12 @@ private fun PortalNewOrder(
         } else null,
     )
 
+    var stalePriceConfirmed by remember { mutableStateOf(false) }
+    var showStalePriceWarning by remember { mutableStateOf(false) }
+    LaunchedEffect(intake.pricesCurrent) { if(intake.pricesCurrent)stalePriceConfirmed=false }
     fun submit() {
         if(submitting)return
+        if(revisionOrder==null && !intake.enabled){error=intake.message;return}
         if(!deliveryReady || addressText.isBlank()||shippingMethod.isBlank()){shippingAttempted=true;step=2;return}
         if(!paymentConfirmed && cart.any {line -> val p=products.firstOrNull {it.s("name")==line.product};p==null||!catalogInStock(p)||cart.filter{it.product==line.product}.sumOf{it.qty.toLong()}>p.i("stock")}) {
             error="موجودی سبد را دوباره بررسی کنید";if(!agentTermsLocked)step=0;return
@@ -1177,6 +1185,15 @@ private fun PortalNewOrder(
         submitting=true;error=""
         scope.launch {
             try {
+                if(revisionOrder==null) {
+                    val latest=OrderIntakeClient(api).load()
+                    if(!latest.enabled)throw ApiException(409,latest.message)
+                    if(!latest.pricesCurrent && !stalePriceConfirmed) {
+                        showStalePriceWarning=true
+                        return@launch
+                    }
+                }
+
                 val online = CashDepositRows.requiresOnline(reviewed.settlement)
                 if (online && !paymentConfirmed) {
                     if (paymentId.isNotBlank()) {
@@ -1208,10 +1225,16 @@ private fun PortalNewOrder(
             finally{submitting=false}
         }
     }
+    if(showStalePriceWarning) AlertDialog(onDismissRequest={showStalePriceWarning=false},
+        title={Text("قیمت‌ها به‌روز نمی‌باشند")},
+        text={Text("ساعت سفارش‌گیری از ۹ تا ۱۸ به وقت تهران است. سفارش با اطلاع از این وضعیت ادامه یابد؟")},
+        confirmButton={TextButton(onClick={showStalePriceWarning=false;stalePriceConfirmed=true;submit()}) {Text("ادامه سفارش")}},
+        dismissButton={TextButton(onClick={showStalePriceWarning=false}) {Text("بازگشت")}})
     if(loading){LoadingPane();return}
     Column(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal=20.dp),state=listState,contentPadding=PaddingValues(top=12.dp,bottom=16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
         if(error.isNotBlank())item {ErrorBanner(error){error=""};if(products.isEmpty())ApprovedButton("تلاش دوباره",{retry++})}
+        if(revisionOrder==null && (!intake.enabled || !intake.pricesCurrent)) item {OrderIntakeNotice(intake)}
         if(deferredDate.isNotBlank() && paymentId.isBlank()) item {DesignNotice("سفارش با قیمت روز بعد بررسی می‌شود. تسویه پس از اعلام قیمت و تأیید شما انجام می‌شود.")}
         if (revisionOrder != null) item { DesignNotice(revisionOrder.obj("customer_correction").s("reason")) }
         if(abandonedBanner!=null&&cart.isEmpty()&&restoreDraft==null)item {
@@ -1395,7 +1418,7 @@ private fun PortalNewOrder(
             if (showPaymentSuccess) {
                 item(key = "checkout-payment-success") {
                     PaymentSuccessCard(checkoutPaymentAmount) {
-                        ApprovedButton(submitLabel, { submit() }, enabled = !submitting && cart.isNotEmpty(),
+                        ApprovedButton(submitLabel, { submit() }, enabled = !submitting && cart.isNotEmpty() && (revisionOrder!=null || intake.enabled),
                             modifier = Modifier.fillMaxWidth())
                         if (paymentId.isNotBlank() && error.isNotBlank()) {
                             ApprovedButton("برگشت مبلغ به کیف پول", { confirmWalletReturn = true },
@@ -1431,7 +1454,7 @@ private fun PortalNewOrder(
                 ApprovedButton("بررسی نتیجه پرداخت", { updatePayment() }, enabled = !submitting, secondary = true)
             }
             if (!showPaymentSuccess) item {
-                ApprovedButton(submitLabel, { submit() }, enabled = !submitting && cart.isNotEmpty())
+                ApprovedButton(submitLabel, { submit() }, enabled = !submitting && cart.isNotEmpty() && (revisionOrder!=null || intake.enabled))
             }
             item { ApprovedButton("بازگشت و ویرایش", { editOrder(step - 1) }, secondary = true, enabled = !submitting && !paymentConfirmed) }
         }

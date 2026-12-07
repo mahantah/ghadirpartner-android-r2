@@ -40,6 +40,10 @@ internal class OrderRepository(
 
     /** Send one request; only the facade may recover a server-deduplicated preparation failure. */
     suspend fun create(checkout: OrderCheckout, mode: String = "", paymentId: String = ""): JSONObject {
+        if(checkout.revisionOrderId==0) {
+            val intake=OrderIntakeClient(api).load()
+            if(!intake.enabled)throw ApiException(409,intake.message)
+        }
         if (mode.isNotEmpty() && CashDepositRows.onlineAmount(checkout.settlement) != checkout.settlement.l("cash_amount")) {
             require(IranKishOrderPayment(api).availability().b("mixed_cash")) { "پرداخت ترکیبی در سرور هنوز فعال نیست." }
         }
