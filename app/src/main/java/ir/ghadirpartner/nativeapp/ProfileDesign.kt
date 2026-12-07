@@ -28,13 +28,14 @@ internal fun ProfileShortcut(
     accent: Color,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(32.dp)
     val tint = androidx.compose.ui.graphics.lerp(AppSurface, accent, if (AppAppearance.dark) .19f else .09f)
     Surface(onClick = onClick, modifier = modifier, shape = shape, color = tint,
         border = BorderStroke(1.dp, accent.copy(alpha = .22f)), shadowElevation = 5.dp) {
-        Row(Modifier.heightIn(min = 76.dp).padding(9.dp),
+        Row(Modifier.heightIn(min = if(compact)54.dp else 76.dp).padding(9.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SharpPortalIcon(icon, accent)
             Column(Modifier.weight(1f)) {

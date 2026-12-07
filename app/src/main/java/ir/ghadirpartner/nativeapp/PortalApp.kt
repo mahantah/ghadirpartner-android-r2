@@ -236,10 +236,10 @@ private fun PortalAccountApp(api: ApiClient, me: JSONObject, onLogout: () -> Uni
             }
             NeoDrawerIdentity(customerName, if(access.isBlank()||access=="manager") "مدیر نمایندگی" else DelegateAccess.label(access))
             listOf("profile" to "حساب کاربری","settings" to "تنظیمات","contact" to "تماس با ما").forEach { (entry,label) ->
-                ProfileShortcut(label, when(entry) {"settings" -> Icons.Default.Settings; "contact" -> Icons.Default.HeadsetMic; else -> Icons.Default.PersonOutline}, Orange, Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp)) { menuOpen=false;accountSection=entry;selectTab(entry) }
+                ProfileShortcut(label, when(entry) {"settings" -> Icons.Default.Settings; "contact" -> Icons.Default.HeadsetMic; else -> Icons.Default.PersonOutline}, Orange, Modifier.fillMaxWidth().padding(horizontal=10.dp, vertical=4.dp),compact=true) { menuOpen=false;accountSection=entry;selectTab(entry) }
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick={menuOpen=false;java.io.File(context.cacheDir,"checkout-state").deleteRecursively();onLogout()}, modifier=Modifier.padding(horizontal=16.dp)) { Icon(Icons.AutoMirrored.Filled.Logout,"خروج از حساب", tint=Danger) }
+            IconButton(onClick={menuOpen=false;java.io.File(context.cacheDir,"checkout-state").deleteRecursively();onLogout()}, modifier=Modifier.padding(horizontal=16.dp).size(44.dp)) { Icon(Icons.AutoMirrored.Filled.Logout,"خروج از حساب", Modifier.size(24.dp), tint=Danger) }
             Text("نسخه "+BuildConfig.VERSION_NAME,Modifier.padding(16.dp))
         }
     }) {

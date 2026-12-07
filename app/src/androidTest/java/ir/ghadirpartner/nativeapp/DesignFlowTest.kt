@@ -541,7 +541,7 @@ class DesignFlowTest {
             ).forEach { (entry, content) ->
                 waitText("سلام، علی رضایی")
                 compose.onNodeWithContentDescription("باز کردن منو").performClick()
-                compose.waitForIdle();shot("design-drawer.png")
+                compose.waitForIdle();compose.onNodeWithContentDescription("خروج از حساب").assertIsDisplayed();shot("design-drawer.png")
                 compose.onNodeWithText(entry).performClick()
                 showText(content)
                 compose.onNodeWithContentDescription("بازگشت").performClick()
