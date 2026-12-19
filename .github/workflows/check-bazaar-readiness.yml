@@ -1,0 +1,20 @@
+name: Check Bazaar release configuration
+on:
+  push:
+    branches: [ci/verify-bazaar-557]
+permissions: {}
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check previous signing key and publisher configuration
+        env:
+          STORE: ${{ secrets.GHADIR_RELEASE_KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.GHADIR_RELEASE_KEYSTORE_PASSWORD }}
+          API: ${{ secrets.CAFEBAZAAR_PISHKHAN_API_SECRET }}
+        run: |
+          missing=0
+          if [ -z "$STORE" ]; then echo "Missing keystore"; missing=1; fi
+          if [ -z "$PASS" ]; then echo "Missing password"; missing=1; fi
+          if [ -z "$API" ]; then echo "Missing Bazaar API configuration"; missing=1; fi
+          exit "$missing"
